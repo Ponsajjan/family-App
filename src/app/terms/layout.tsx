@@ -45,6 +45,14 @@ export default function TermsLayout({ children }: Readonly<{ children: React.Rea
         }
     };
 
+    // Close the panel the same way the toggle button does: unmount the list content
+    // together with collapsing the panel so everything disappears at once.
+    const closeSidePanel = () => {
+        setShowSidePanel(false);
+        setShowLogin(false);
+        setShowLogout(false);
+    };
+
     // const handleCopy = () => {
     //   navigator.clipboard.writeText(`Link: ${window.location.origin}\nPassword: ${password}`);
     //   setShowCopiedMsg(true);
@@ -119,9 +127,9 @@ export default function TermsLayout({ children }: Readonly<{ children: React.Rea
                         )} */}
                     </div>
                 </Container>
-                <SlidePanel setShowDetails={setShowSidePanel} showDetails={showSidePanel} >
-                    <SwitchLoginList showLogin={showLogin} handleSidePanelToggle={setShowSidePanel} />
-                    <LogoutList showLogout={showLogout} handleSidePanelToggle={setShowSidePanel} />
+                <SlidePanel setShowDetails={closeSidePanel} showDetails={showSidePanel} >
+                    <SwitchLoginList showLogin={showLogin} handleSidePanelToggle={closeSidePanel} />
+                    <LogoutList showLogout={showLogout} handleSidePanelToggle={closeSidePanel} />
                 </SlidePanel>
             </div>
         </div>
