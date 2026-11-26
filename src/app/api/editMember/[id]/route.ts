@@ -336,6 +336,17 @@ export async function PUT(request: NextRequest) {
 
       const currentValue = member[key as keyof typeof member];
 
+      // Phone numbers are compared as trimmed strings: a numeric compare would
+      // treat "0123" and "123" as equal and silently drop a leading-zero change.
+      if (key === 'phoneNumber') {
+        const next = value === null ? '' : String(value).trim();
+        const current = currentValue === null || currentValue === undefined ? '' : String(currentValue).trim();
+        if (next !== current) {
+          filteredUpdateData[key] = value;
+        }
+        return;
+      }
+
       if (!valuesAreEqual(value, currentValue)) {
         filteredUpdateData[key] = value;
       }
@@ -377,25 +388,29 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    // If descendant is being changed to true, and there are existing non-descendant relations, ensure we remove non-descendant relations
-    if (updatedData.descendant === true && member.nonDescendantRelation?.[0]) {
-      nonDescendantChanges = {
-        father: '',
-        mother: '',
-        siblings: '',
-      };
+    // If the member is (or is becoming) a descendant and still has a non-descendant
+    // relation row, that row must be deleted. Track this explicitly rather than via
+    // empty-string values, which the cleanup below would otherwise discard.
+    const clearNonDescendantRelation =
+      updatedData.descendant === true && !!member.nonDescendantRelation?.[0];
+    if (clearNonDescendantRelation) {
+      nonDescendantChanges = {};
     }
 
-    // Clean up empty values from nonDescendantChanges
+    // Clean up nonDescendantChanges: drop only undefined (field not provided).
+    // null / '' mean the user explicitly cleared the value, so keep them as null.
     const cleanedNonDescendantChanges: Record<string, any> = {};
     Object.entries(nonDescendantChanges).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        cleanedNonDescendantChanges[key] = value;
-      }
+      if (value === undefined) return;
+      cleanedNonDescendantChanges[key] = value === '' ? null : value;
     });
 
     // If no fields are changed, return early
-    if (Object.keys(filteredUpdateData).length === 0 && Object.keys(cleanedNonDescendantChanges).length === 0) {
+    if (
+      Object.keys(filteredUpdateData).length === 0 &&
+      Object.keys(cleanedNonDescendantChanges).length === 0 &&
+      !clearNonDescendantRelation
+    ) {
       return NextResponse.json(
         { error: "No changes to update." },
         { status: 400 }
@@ -405,14 +420,26 @@ export async function PUT(request: NextRequest) {
     // Check if the member is verified
     if (member.verified) {
       // If there are any changes (either member data or non-descendant relations)
-      if (Object.keys(filteredUpdateData).length > 0 || Object.keys(cleanedNonDescendantChanges).length > 0) {
+      if (
+        Object.keys(filteredUpdateData).length > 0 ||
+        Object.keys(cleanedNonDescendantChanges).length > 0 ||
+        clearNonDescendantRelation
+      ) {
         const requestDetails: Record<string, any> = {
           ...(Object.keys(filteredUpdateData).length > 0 && { ...filteredUpdateData }),
           ...(Object.keys(cleanedNonDescendantChanges).length > 0 && { ...cleanedNonDescendantChanges }),
         };
 
-        // If descendant is changing to true, mark non-descendant relations as empty
-        if (requestDetails.descendant === true && member.nonDescendantRelation?.[0]) {
+        // Show explicitly cleared relation names as empty in the request details
+        (['father', 'mother', 'siblings'] as const).forEach((key) => {
+          if (key in requestDetails && requestDetails[key] === null) {
+            requestDetails[key] = '';
+          }
+        });
+
+        // If the member is a descendant, mark non-descendant relations as empty
+        if (clearNonDescendantRelation) {
+          if (!('descendant' in requestDetails)) requestDetails.descendant = true;
           requestDetails.father = '';
           requestDetails.mother = '';
           requestDetails.siblings = '';
@@ -449,23 +476,29 @@ export async function PUT(request: NextRequest) {
 
     // Non-verified member update logic
     try {
-      // Only update if there are changes to member data
-      if (Object.keys(filteredUpdateData).length > 0) {
-        await prisma.member.update({
-          where: { id: memberId },
-          data: filteredUpdateData,
-        });
-      }
+      // Member update and non-descendant relation changes are applied atomically
+      await prisma.$transaction(async (tx) => {
+        // Only update if there are changes to member data
+        if (Object.keys(filteredUpdateData).length > 0) {
+          await tx.member.update({
+            where: { id: memberId },
+            data: filteredUpdateData,
+          });
+        }
 
-      // Handle non-descendant relations
-      if (Object.keys(cleanedNonDescendantChanges).length > 0) {
-        if (updatedData.descendant === false) {
-          await prisma.nonDescendantRelation.upsert({
+        // Handle non-descendant relations
+        if (clearNonDescendantRelation) {
+          // Remove non-descendant relations when the member is a descendant
+          await tx.nonDescendantRelation.deleteMany({
+            where: { memberId: memberId },
+          });
+        } else if (updatedData.descendant === false && Object.keys(cleanedNonDescendantChanges).length > 0) {
+          await tx.nonDescendantRelation.upsert({
             where: { memberId: memberId },
             update: {
-              fatherName: cleanedNonDescendantChanges.father !== undefined ? cleanedNonDescendantChanges.father : undefined,
-              motherName: cleanedNonDescendantChanges.mother !== undefined ? cleanedNonDescendantChanges.mother : undefined,
-              siblingNames: cleanedNonDescendantChanges.siblings !== undefined ? cleanedNonDescendantChanges.siblings : undefined,
+              fatherName: cleanedNonDescendantChanges.father,
+              motherName: cleanedNonDescendantChanges.mother,
+              siblingNames: cleanedNonDescendantChanges.siblings,
             },
             create: {
               memberId: memberId,
@@ -474,13 +507,8 @@ export async function PUT(request: NextRequest) {
               siblingNames: cleanedNonDescendantChanges.siblings || null,
             },
           });
-        } else if (updatedData.descendant === true) {
-          // Remove non-descendant relations if descendant is true
-          await prisma.nonDescendantRelation.deleteMany({
-            where: { memberId: memberId },
-          });
         }
-      }
+      });
 
       await bumpFamilyUpdateVersion(authId);
 

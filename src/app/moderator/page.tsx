@@ -159,8 +159,8 @@ export default function ModeratorDashboard() {
             }
 
             const data = await response.json();
-            if (data.newtoken) {
-                await storeLoginValues(data.newtoken, data.userType, data.authId, data.oldAuthId);
+            if (data.success) {
+                await storeLoginValues(data.userType, data.authId, data.oldAuthId);
                 dispatch(setIsModerator(false));
                 dispatch(setCurrentAuthId(data.authId));
                 // Swap old moderator authId → new member authId in the accounts list

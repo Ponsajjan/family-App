@@ -44,6 +44,10 @@ export default function EditRelationshipDetails() {
 
   useEffect(() => {
     if (formData.id) {
+      // Abort (and ignore) this request if the selection changes before it
+      // resolves, so a slower response for a previously selected member can't
+      // overwrite the form for the current one.
+      const controller = new AbortController();
       const fetchMembers = async () => {
         try {
           setLoading(true);
@@ -53,8 +57,10 @@ export default function EditRelationshipDetails() {
               headers: {
                 'Content-Type': 'application/json'
               },
+              signal: controller.signal,
             }
           );
+          if (controller.signal.aborted) return;
           // Handle 401 Unauthorized
           if (response.status === 401) {
             logout();
@@ -62,6 +68,7 @@ export default function EditRelationshipDetails() {
           }
           if (!response.ok) throw new Error('Failed to fetch member details');
           const { data } = await response.json();
+          if (controller.signal.aborted) return;
 
           // Ensure children are sorted by order
           if (data.children && Array.isArray(data.children)) {
@@ -92,36 +99,36 @@ export default function EditRelationshipDetails() {
           setNoChanges(true);
           setSubmitError("");
         } catch (error: any) {
+          if (controller.signal.aborted) return;
           toast?.show(error.message || "Error fetching member details", "error", 5000);
         } finally {
-          setLoading(false);
+          if (!controller.signal.aborted) setLoading(false);
         }
       };
 
       fetchMembers();
+      return () => controller.abort();
     }
   }, [formData.id, toast, logout]);
 
   const handleRemoveChildrenValue = (id: number) => {
+    // Side effects stay outside the setFormData updater (StrictMode invokes
+    // updaters twice), and the updater always returns a state.
+    const children: any[] = Array.isArray((formData as any).children) ? (formData as any).children : [];
+    if (!children.some((entry: any) => entry.id === id)) return;
+
     setNoChanges(false);
     setSubmitError("");
-    setFormData((prev: any) => {
-      if (Array.isArray(prev['children'])) {
-        // Find the child to remove
-        const childToRemove = prev.children.find((entry: any) => entry.id === id);
-        if (!childToRemove) return prev;
-
-        setDeleteData((prevDeleted: any) => ({
-          ...prevDeleted,
-          ['childrenId']: [...prevDeleted['childrenId'], id],
-        }));
-        // Remove the existing entry
-        return {
-          ...prev,
-          ['children']: prev['children'].filter((entry: any) => entry.id !== id),
-        };
-      }
-    });
+    setDeleteData((prevDeleted: any) => (
+      prevDeleted['childrenId'].includes(id)
+        ? prevDeleted
+        : { ...prevDeleted, ['childrenId']: [...prevDeleted['childrenId'], id] }
+    ));
+    setFormData((prev: any) => (
+      Array.isArray(prev['children'])
+        ? { ...prev, ['children']: prev['children'].filter((entry: any) => entry.id !== id) }
+        : prev
+    ));
   };
 
   const handleDivorcePartner = () => {

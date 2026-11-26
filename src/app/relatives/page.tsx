@@ -14,6 +14,7 @@ import Container from "@/components/Container";
 import { useInfiniteScroll } from '@/utils/useInfiniteScroll';
 import { appFetch } from '@/utils/appFetch';
 import PhoneCallPopup from '@/components/PhoneCallPopup';
+import HighlightText from '@/components/HighlightText';
 
 
 export default function Relatives() {
@@ -116,8 +117,13 @@ export default function Relatives() {
       const checkRelativesVersion = async () => {
         const currentVersion = JSON.stringify(swrData[0]._version);
 
+        // The version-check endpoint must return page 1 for the same filters the list
+        // was fetched with; otherwise page 1 would be replaced with unfiltered results.
+        const filtersParam = JSON.stringify(filters);
+        const hasActiveFilters = Object.values(filters).some(v => Array.isArray(v) ? v.length > 0 : v !== '');
+
         try {
-          const res = await appFetch(`/api/auth/versionCheck/relatives?page=1&limit=${params.limit}&search=${encodeURIComponent(params.search)}&version=${encodeURIComponent(currentVersion)}`);
+          const res = await appFetch(`/api/auth/versionCheck/relatives?page=1&limit=${params.limit}&search=${encodeURIComponent(params.search)}&filters=${encodeURIComponent(filtersParam)}&version=${encodeURIComponent(currentVersion)}`);
           if (res.ok) {
             const result = await res.json();
             if (checkId !== versionCheckIdRef.current) return; // a newer check has since superseded this one
@@ -126,6 +132,13 @@ export default function Relatives() {
               console.log(`[VersionCheck] Stale data detected for relatives. Updating...`);
               const { clearPWACaches } = await import("@/utils/pwaCache");
               await clearPWACaches();
+
+              if (hasActiveFilters) {
+                // The version-check endpoint does not (yet) apply filters to its page-1
+                // payload; revalidate through the filtered list endpoint instead of splicing it in.
+                await mutate();
+                return;
+              }
 
               // Update the first page of the infinite cache
               await mutate((prev) => {
@@ -142,7 +155,7 @@ export default function Relatives() {
       };
       checkRelativesVersion();
     }
-  }, [params.search, params.limit, mutate]);
+  }, [params.search, params.limit, filters, mutate]);
 
   const members = useMemo(() => {
     if (!swrData) return [];
@@ -179,14 +192,6 @@ export default function Relatives() {
   };
 
   useInfiniteScroll(containerRef, isFetching, hasMore, loadMore);
-
-  function highlightText(text: string, searchText: string): string {
-    if (!searchText) return text;
-    // Escape special regex characters like dots to treat them as literals
-    const escapedSearchText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(${escapedSearchText})`, 'gi');
-    return text.replace(regex, '<span class="bg-accent_color text-accent_contrast">$1</span>');
-  }
 
   const handleApplyFilters = (newFilters: any) => {
     setFilters(newFilters);
@@ -296,12 +301,9 @@ export default function Relatives() {
                               {member.gender === "Male" && <Male aria-hidden="true" />}
                               {member.gender === "Female" && <Female aria-hidden="true" />}
                             </div>
-                            <div
-                              className="font-medium"
-                              dangerouslySetInnerHTML={{
-                                __html: highlightText(member.name, params.search),
-                              }}
-                            />
+                            <div className="font-medium">
+                              <HighlightText text={member.name} search={params.search} />
+                            </div>
                           </div>
                           <div className="flex text-xs md:text-sm opacity-65 flex-wrap">
                             {mainMemberIds.has(member.id) ? (

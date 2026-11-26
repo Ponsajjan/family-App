@@ -76,8 +76,8 @@ export const ChoosePopup = ({
             });
 
             const data = await res.json();
-            if (data.newtoken) {
-                storeLoginValues(data.newtoken, data.userType, data.authId);
+            if (data.success) {
+                storeLoginValues(data.userType, data.authId);
                 dispatch(setCurrentAuthId(data.authId));
                 dispatch(setMainMemberName(data.mainMemberName || 'Account'));
                 dispatch(setIsModerator(data.userType === 'Moderator'));

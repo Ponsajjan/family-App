@@ -9,7 +9,7 @@ export default function Page() {
   const [hasToken, setHasToken] = useState(false);
 
   useEffect(() => {
-    const token = getCookie('token');
+    const token = getCookie('access'); // session token is httpOnly; 'access' is its readable companion
     if (token) {
       setHasToken(true);
       const redirectTimer = setTimeout(() => {

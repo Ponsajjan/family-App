@@ -45,9 +45,12 @@ export interface MemberResponse {
   isMainMember?: boolean;
 }
 
-export async function fetchMemberData(id: number, loginAuthIdsCount: number) {
-  const member = await prisma.member.findUnique({
-    where: { id },
+export async function fetchMemberData(id: number, loginAuthIdsCount: number, allowedAuthIds: number[]) {
+  if (!allowedAuthIds || allowedAuthIds.length === 0) return null;
+
+  // Scope lookup to the families the caller may access (prevents cross-family access by id)
+  const member = await prisma.member.findFirst({
+    where: { id, authId: { in: allowedAuthIds } },
     select: {
       id: true,
       authId: true,

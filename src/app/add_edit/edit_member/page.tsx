@@ -40,6 +40,10 @@ export default function EditMemberDetails() {
 
   useEffect(() => {
     if (formData.id) {
+      // Abort (and ignore) this request if the selection changes before it
+      // resolves, so a slower response for a previously selected member can't
+      // overwrite the form for the current one.
+      const controller = new AbortController();
       const fetchMember = async () => {
         try {
           setLoading(true)
@@ -49,8 +53,10 @@ export default function EditMemberDetails() {
               headers: {
                 'Content-Type': 'application/json'
               },
+              signal: controller.signal,
             }
           );
+          if (controller.signal.aborted) return;
           // Handle 401 Unauthorized
           if (response.status === 401) {
             logout();
@@ -58,19 +64,22 @@ export default function EditMemberDetails() {
           }
           if (!response.ok) throw new Error('Failed to fetch member details');
           const { data } = await response.json();
+          if (controller.signal.aborted) return;
           setEditedMember(data.formData.name)
           setFormData(data.formData);
           setAllowedEdit(data.allowEdit)
           setErrors(EditMemberDefaultFormErrorValue);
           setSubmitError("");
         } catch (error: any) {
+          if (controller.signal.aborted) return;
           toast?.show(error.message || "Failed to fetch member", "error", 5000);
         } finally {
-          setLoading(false)
+          if (!controller.signal.aborted) setLoading(false)
         }
       }
 
       fetchMember()
+      return () => controller.abort();
     }
   }, [formData.id, toast, logout]);
 

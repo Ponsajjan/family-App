@@ -1,15 +1,16 @@
 import { CloseIcon, Logout } from '@/utils/Icons';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { setCookie, deleteCookie } from 'cookies-next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/Toast';
-import { useSWRConfig } from 'swr';
+import { useClearFamilyCache } from '@/utils/useClearFamilyCache';
+import { AUTH_ID_COOKIE_MAX_AGE, SELECTED_AUTH_ID_COOKIE_MAX_AGE } from '@/utils/cookieConfig';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
-import { setAccounts, setCurrentAuthId, setMainMemberName, setModeratorGroups, setChoosePopupAccounts, setIsModerator } from '@/store/slices/termsSlice';
+import { setAccounts, setCurrentAuthId, setMainMemberName, setModeratorGroups, setChoosePopupAccounts, setIsModerator, resetTerms } from '@/store/slices/termsSlice';
 import { appFetch } from "@/utils/appFetch";
-import { unsubscribeFamilyFromPushNotifications } from "@/utils/notificationUtils";
+import { unsubscribeFamilyFromPushNotifications, unsubscribeDeviceFromAllFamilies } from "@/utils/notificationUtils";
 
 function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean, handleSidePanelToggle: (value: boolean) => void }) {
     const dispatch = useDispatch<AppDispatch>();
@@ -18,30 +19,35 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
     const router = useRouter();
     const { storeLoginValues } = useAuth();
     const toast = useToast();
-    const { cache, mutate: globalMutate } = useSWRConfig();
-
-    const clearFamilyCache = () => {
-        const allKeys = Array.from(cache.keys());
-        allKeys.forEach(key => {
-            if (typeof key === 'string' && (
-                key.startsWith('/api/calendar/') ||
-                key.startsWith('/api/tree') ||
-                key.startsWith('/api/relatives') ||
-                key.startsWith('/api/moderator') ||
-                key.startsWith('/api/terms')
-            )) {
-                globalMutate(key, undefined, { revalidate: false });
-            }
-        });
-    };
+    const clearFamilyCache = useClearFamilyCache();
+    // Synchronous in-flight guard (state updates are async, so a fast
+    // double-click could otherwise start two removals / switchLogin calls).
+    const removingRef = useRef(false);
+    const [removing, setRemoving] = useState<boolean>(false);
 
     const handleRemoveAccount = async (accountToRemove: string) => {
-        // This family is leaving the account list entirely, so stop this
-        // device from receiving its push notifications too — otherwise the
-        // server-side subscription row would keep sending them indefinitely
-        // with no UI left to turn it off.
-        unsubscribeFamilyFromPushNotifications(accountToRemove).catch(() => {});
+        if (removingRef.current || loggingOut) return;
+        removingRef.current = true;
+        setRemoving(true);
+        try {
+            const removed = await removeAccount(accountToRemove);
+            if (removed) {
+                // The family has now actually left the account list, so stop
+                // this device from receiving its push notifications too —
+                // otherwise the server-side subscription row would keep
+                // sending them with no UI left to turn it off. Done only after
+                // a successful removal so a failed switch doesn't leave the
+                // account listed but silently unsubscribed. Non-blocking.
+                unsubscribeFamilyFromPushNotifications(accountToRemove).catch(() => {});
+            }
+        } finally {
+            removingRef.current = false;
+            setRemoving(false);
+        }
+    };
 
+    // Returns true once the account has been removed from the list.
+    const removeAccount = async (accountToRemove: string): Promise<boolean> => {
         // Track whether we fell back to a current: false account (needed for cookie update below)
         let fallbackAccount: typeof accounts[number] | undefined;
 
@@ -66,23 +72,25 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
                     });
                     const data = await response.json();
                     if (data.success) {
-                        storeLoginValues(data.newtoken, data.userType, data.authId);
+                        storeLoginValues(data.userType, data.authId);
                         dispatch(setCurrentAuthId(data.authId));
                         dispatch(setMainMemberName(data.mainMemberName || 'Account'));
                         dispatch(setIsModerator(data.userType === "Moderator"));
                         clearFamilyCache();
                     } else {
                         toast?.show(data.error || "Failed to switch account automatically", "error", 3000);
-                        return;
+                        return false;
                     }
                 } catch (err) {
                     console.error("Auto-switch error:", err);
-                    return;
+                    toast?.show("Could not switch account, so it wasn't removed. Please try again.", "error", 3000);
+                    return false;
                 }
             } else {
-                // No accounts left to switch to — full logout
-                logout();
-                return;
+                // No accounts left to switch to — full logout (which itself
+                // unsubscribes every family on this device).
+                await logout();
+                return false;
             }
         }
 
@@ -100,9 +108,6 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
         dispatch(setAccounts(updatedAccounts));
 
         // Update the cookies
-        const maxAge = 180 * 24 * 60 * 90;
-        const selectedMaxAge = 60 * 60 * 24 * 90; // 90 days, matching SwitchLoginList
-
         if (updatedAccounts.length === 0) {
             deleteCookie('authId', { path: '/' });
             deleteCookie('selectedAuthId', { path: '/' });
@@ -110,11 +115,11 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
         } else {
             // Update authId cookie
             const authIdsOnly = updatedAccounts.map(account => account.authId);
-            setCookie('authId', JSON.stringify(authIdsOnly), { maxAge, path: '/' });
+            setCookie('authId', JSON.stringify(authIdsOnly), { maxAge: AUTH_ID_COOKIE_MAX_AGE, path: '/' });
 
             // Update selectedAuthId cookie (only those that are still 'current')
             const selectedAuthIds = updatedAccounts.filter(acc => acc.current).map(acc => acc.authId);
-            setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge: selectedMaxAge, path: '/' });
+            setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge: SELECTED_AUTH_ID_COOKIE_MAX_AGE, path: '/' });
             // Mirror exactly what went into the cookie
             dispatch(setChoosePopupAccounts(
                 updatedAccounts
@@ -133,6 +138,7 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
 
             clearFamilyCache();
         }
+        return true;
     };
 
     const logout = async () => {
@@ -141,10 +147,15 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
                 return;
             }
             setLoggingOut(true);
+            // Stop push notifications for every family on this device while
+            // the session token is still valid. Bounded and never throws, so
+            // it can't block the logout itself.
+            await unsubscribeDeviceFromAllFamilies();
             const response = await appFetch('/api/logout', { method: 'GET' });
             if (response.ok) {
                 clearFamilyCache();
                 router.push('/login');
+                dispatch(resetTerms());
             } else {
                 console.error("Logout failed");
             }
@@ -186,7 +197,8 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
                             <div>{account.mainMemberRef}</div>
                             {accounts.length > 1 && <span
                                 onClick={() => handleRemoveAccount(account.authId)}
-                                className="hover:text-accent_color border-l border-border_color pl-3 cursor-pointer"
+                                aria-disabled={removing}
+                                className={`hover:text-accent_color border-l border-border_color pl-3 ${removing ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
                                 title="Remove from list"
                             >
                                 <CloseIcon />

@@ -23,8 +23,10 @@ export async function GET(request: NextRequest) {
     if (!authId) return NextResponse.json({ error: "Invalid token" }, { status: 401 });
 
     const { updatedAt } = await getAllAuthIds(authId, userType);
+    // Same accessible-family set the relatives list uses
+    const { allAuthIds } = await getAllAuthIds(authId, userType, request.cookies.get("selectedAuthId")?.value || "");
 
-    const responseData = await fetchMemberData(id, loginAuthIds.length);
+    const responseData = await fetchMemberData(id, loginAuthIds.length, allAuthIds);
 
     if (!responseData) return NextResponse.json({ error: "Member not found" }, { status: 404 });
 

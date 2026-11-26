@@ -91,6 +91,8 @@ model Member {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([authId])
 }
 
 model RequestDetails {
@@ -103,6 +105,8 @@ model RequestDetails {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([authId])
 }
 
 model nonDescendantRelation {

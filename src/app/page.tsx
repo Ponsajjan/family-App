@@ -119,8 +119,8 @@ export default function Calendar() {
       try {
         const eventDate = new Date(event.date);
         return (
-          eventDate.getDate() === date &&
-          eventDate.getMonth() === month
+          eventDate.getUTCDate() === date &&
+          eventDate.getUTCMonth() === month
         );
       } catch (error) {
         return false;

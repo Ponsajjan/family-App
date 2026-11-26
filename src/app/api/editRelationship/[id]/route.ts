@@ -173,6 +173,32 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // Every referenced member (partner / children) must exist and belong to the same family
+    if (
+      (deleteData?.childrenId != null && !Array.isArray(deleteData.childrenId)) ||
+      (childrenOrder != null && !Array.isArray(childrenOrder))
+    ) {
+      return NextResponse.json({ error: "Invalid relationship data" }, { status: 400 });
+    }
+    const referencedIds: unknown[] = [
+      ...(deleteData?.partnerId ? [deleteData.partnerId] : []),
+      ...(hasPartner ? [hasPartner] : []),
+      ...(deleteData?.childrenId || []),
+      ...((childrenOrder as any[] | undefined)?.map((c) => c?.id) || []),
+    ];
+    if (referencedIds.some((id) => !Number.isInteger(id) || (id as number) <= 0)) {
+      return NextResponse.json({ error: "Invalid relationship data" }, { status: 400 });
+    }
+    const uniqueReferencedIds = [...new Set(referencedIds as number[])];
+    if (uniqueReferencedIds.length > 0) {
+      const sameFamilyCount = await prisma.member.count({
+        where: { id: { in: uniqueReferencedIds }, authId: authId },
+      });
+      if (sameFamilyCount !== uniqueReferencedIds.length) {
+        return NextResponse.json({ error: "Member not found" }, { status: 404 });
+      }
+    }
+
     // Check if any member (main member, partner, or children) is verified
     const hasVerified =
       member?.verified || // Check if the main member is verified
@@ -182,9 +208,9 @@ export async function PUT(request: NextRequest) {
 
     // Fetch partner details if partner is being removed to return in response
     let removedPartnerData = null;
-    if (deleteData.partnerId) {
-      const partner = await prisma.member.findUnique({
-        where: { id: deleteData.partnerId },
+    if (deleteData?.partnerId && member.partner?.id === deleteData.partnerId) {
+      const partner = await prisma.member.findFirst({
+        where: { id: deleteData.partnerId, authId: authId },
         select: { id: true, name: true }
       });
       if (partner) {
@@ -223,24 +249,27 @@ export async function PUT(request: NextRequest) {
       const updatePromises: Promise<any>[] = [];
 
       // Handle partner removal (divorce)
-      if (deleteData.partnerId) {
-        // Remove partner from member
-        updatePromises.push(
-          tx.member.update({
-            where: { id: deleteData.partnerId },
-            data: { partnerId: null },
-          }),
-        );
-        // Remove member from partner
-        updatePromises.push(
-          tx.member.update({
-            where: { id: memberId },
-            data: { partnerId: null },
-          }),
-        );
+      if (deleteData?.partnerId) {
+        // Only clear the partnership if the given id is actually this member's partner
+        if (member.partner?.id === deleteData.partnerId) {
+          // Remove partner from member
+          updatePromises.push(
+            tx.member.updateMany({
+              where: { id: deleteData.partnerId, authId: authId },
+              data: { partnerId: null },
+            }),
+          );
+          // Remove member from partner
+          updatePromises.push(
+            tx.member.updateMany({
+              where: { id: memberId, authId: authId },
+              data: { partnerId: null },
+            }),
+          );
+        }
 
         // Standardised logic: If children are selected for removal.
-        if (deleteData.childrenId.length > 0 && Array.isArray(deleteData.childrenId)) {
+        if (Array.isArray(deleteData?.childrenId) && deleteData.childrenId.length > 0) {
           const memberRemovedChildren: number[] = Array.from(new Set(deleteData.childrenId)); // Children removed from member
 
           // Remove specified children from MEMBER (member loses custody)
@@ -262,7 +291,7 @@ export async function PUT(request: NextRequest) {
         }
       } else {
         // Handle children relations removal (NOT during divorce)
-        if (deleteData.childrenId.length > 0 && Array.isArray(deleteData.childrenId)) {
+        if (Array.isArray(deleteData?.childrenId) && deleteData.childrenId.length > 0) {
           const removeChildRelation: number[] = Array.from(new Set(deleteData.childrenId)); // Deduplicate
 
           // Update the member's fatherOf and motherOf relationships (remove child from member)
@@ -295,8 +324,8 @@ export async function PUT(request: NextRequest) {
       if (childrenOrder && Array.isArray(childrenOrder)) {
         updatePromises.push(
           ...childrenOrder.map((child, index) =>
-            tx.member.update({
-              where: { id: child.id },
+            tx.member.updateMany({
+              where: { id: child.id, authId: authId },
               data: { order: index + 1 },
             })
           )

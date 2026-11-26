@@ -1,4 +1,4 @@
-import { displayValue, formatDate, formatFieldName, normalizeValue } from "./utils";
+import { displayValue, escapeHtml, formatDate, formatFieldName, normalizeValue } from "./utils";
 import { NextResponse } from "next/server";
 
 // GET request handler for Edit Member
@@ -50,16 +50,16 @@ export async function handleEditMemberCase(member: any, changeData: any) {
     if (hasChanged) anyFieldChanged = true;
 
     return `
-      <div class="flex" key="${key}">
+      <div class="flex" key="${escapeHtml(key)}">
         <div class="font-medium md:font-semibold min-w-[9.375rem]">
             <div class="flex">
-                <span class="whitespace-nowrap">${formatFieldName(key)}</span>
+                <span class="whitespace-nowrap">${escapeHtml(formatFieldName(key))}</span>
                 <span class="border-b border-dotted border-border_color w-full mb-1 mx-1"></span>
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-1">
-          ${hasChanged ? `<p class="line-through">${displayValue(value, key)}</p>` : ''}
-          <p class="${hasChanged ? 'text-blue-600 font-medium' : ''}">${displayValue(newValue, key) == '1600' ? '' : displayValue(newValue, key)}</p>
+          ${hasChanged ? `<p class="line-through">${escapeHtml(displayValue(value, key))}</p>` : ''}
+          <p class="${hasChanged ? 'text-blue-600 font-medium' : ''}">${displayValue(newValue, key) == '1600' ? '' : escapeHtml(displayValue(newValue, key))}</p>
         </div>
       </div>
     `;
@@ -75,7 +75,7 @@ export async function handleEditMemberCase(member: any, changeData: any) {
       },
       assignDate: formatDate(changeData.createdAt),
       htmlContent: `<div class="space-y-2 bg-main_background text-text_color">
-        <div class="italic mb-4">---- ${changeData.type || 'Edit Member'} ----</div>
+        <div class="italic mb-4">---- ${escapeHtml(changeData.type || 'Edit Member')} ----</div>
         ${changesJsx}
         ${!anyFieldChanged ? '<div class="text-blue-600 font-semibold py-2">Outdated changes / Already applied changes</div>' : ''}
       </div>`

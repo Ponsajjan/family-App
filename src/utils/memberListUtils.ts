@@ -62,151 +62,103 @@ export async function fetchMemberListData(
         authId: authId,
     };
 
-    const orderBy = { name: "asc" };
+    // id tiebreaker keeps offset pagination stable when names are equal
+    const orderBy = [{ name: "asc" }, { id: "asc" }];
+
+    // One filter object per list type, shared by findMany and count so totals match the rows.
+    let filterWhere: any;
+    let select: any;
 
     switch (forType) {
         case "selectMember":
-            memberList = await fetchPrioritizedMembers<Member>(
-                {
-                    ...baseWhere,
-                },
-                {
-                    id: true,
-                    name: true,
-                    gender: true,
-                    father: { select: { name: true } },
-                    mother: { select: { name: true } },
-                    partner: { select: { name: true } },
-                },
-                orderBy,
-                searchQuery,
-                skip,
-                take,
-            );
+        case "editMember":
+            filterWhere = { ...baseWhere };
+            select = {
+                id: true,
+                name: true,
+                gender: true,
+                father: { select: { name: true } },
+                mother: { select: { name: true } },
+                partner: { select: { name: true } },
+            };
             break;
 
         case "selectPartner":
-            memberList = await fetchPrioritizedMembers<Member>(
-                {
-                    ...baseWhere,
-                    gender: gender === "Male" ? "Female" : gender === "Female" ? "Male" : undefined,
-                    partnerId: null,
-                    id: { notIn: excludeId },
-                    descendant: descendant === 'true' ? showCousin : true,
-                },
-                {
-                    id: true,
-                    name: true,
-                    gender: true,
-                    birthYear: true,
-                    father: { select: { name: true } },
-                    mother: { select: { name: true } },
-                },
-                orderBy,
-                searchQuery,
-                skip,
-                take,
-            );
+            filterWhere = {
+                ...baseWhere,
+                gender: gender === "Male" ? "Female" : gender === "Female" ? "Male" : undefined,
+                partnerId: null,
+                id: { notIn: excludeId },
+                descendant: descendant === 'true' ? showCousin : true,
+            };
+            select = {
+                id: true,
+                name: true,
+                gender: true,
+                birthYear: true,
+                father: { select: { name: true } },
+                mother: { select: { name: true } },
+            };
             break;
 
         case "selectChildren":
-            memberList = await fetchPrioritizedMembers<Member>(
-                {
-                    ...baseWhere,
-                    id: { notIn: [...excludeId, mainMemberId] },
-                    fatherId: null,
-                    motherId: null,
-                    descendant: true,
-                },
-                {
-                    id: true,
-                    name: true,
-                    gender: true,
-                    verified: true,
-                    birthYear: true,
-                    partner: { select: { name: true } },
-                },
-                orderBy,
-                searchQuery,
-                skip,
-                take,
-            );
+            filterWhere = {
+                ...baseWhere,
+                id: { notIn: [...excludeId, mainMemberId] },
+                fatherId: null,
+                motherId: null,
+                descendant: true,
+            };
+            select = {
+                id: true,
+                name: true,
+                gender: true,
+                verified: true,
+                birthYear: true,
+                partner: { select: { name: true } },
+            };
             break;
 
         case "editRelationship":
-            memberList = await fetchPrioritizedMembers<Member>(
-                {
-                    ...baseWhere,
-                    OR: [
-                        { fatherOf: { some: {} } },
-                        { motherOf: { some: {} } },
-                        { partnerId: { not: null } },
-                    ],
-                },
-                {
-                    id: true,
-                    name: true,
-                    gender: true,
-                    birthYear: true,
-                    father: { select: { name: true } },
-                    mother: { select: { name: true } },
-                    partner: { select: { name: true } },
-                },
-                orderBy,
-                searchQuery,
-                skip,
-                take,
-            );
+            filterWhere = {
+                ...baseWhere,
+                OR: [
+                    { fatherOf: { some: {} } },
+                    { motherOf: { some: {} } },
+                    { partnerId: { not: null } },
+                ],
+            };
+            select = {
+                id: true,
+                name: true,
+                gender: true,
+                birthYear: true,
+                father: { select: { name: true } },
+                mother: { select: { name: true } },
+                partner: { select: { name: true } },
+            };
             break;
+    }
 
-        case "editMember":
-            memberList = await fetchPrioritizedMembers<Member>(
-                {
-                    ...baseWhere,
-                },
-                {
-                    id: true,
-                    name: true,
-                    gender: true,
-                    father: { select: { name: true } },
-                    mother: { select: { name: true } },
-                    partner: { select: { name: true } },
-                },
-                orderBy,
-                searchQuery,
-                skip,
-                take,
-            );
-            break;
+    if (filterWhere) {
+        memberList = await fetchPrioritizedMembers<Member>(
+            filterWhere,
+            select,
+            orderBy,
+            searchQuery,
+            skip,
+            take,
+        );
     }
 
     // Total count with the same filters
     const countWhere: any = {
-        ...baseWhere,
+        ...(filterWhere ?? baseWhere),
         ...(searchQuery && {
             name: {
                 contains: searchQuery,
                 mode: "insensitive",
             },
-        }),
-        ...(forType === "selectPartner" && {
-            gender: gender === "Male" ? "Female" : gender === "Female" ? "Male" : undefined,
-            partnerId: null,
-            id: { notIn: excludeId },
-            descendant: descendant === 'true' ? showCousin : undefined,
-        }),
-        ...(forType === "selectChildren" && {
-            id: { notIn: [...excludeId, mainMemberId] },
-            fatherId: null,
-            motherId: null,
-            descendant: true,
-        }),
-        ...(forType === "editRelationship" && {
-            OR: [
-                { fatherOf: { some: {} } },
-                { motherOf: { some: {} } },
-                { partnerId: { not: null } },
-            ],
         }),
     };
 

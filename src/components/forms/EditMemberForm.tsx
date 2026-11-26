@@ -9,6 +9,7 @@ import { ButtonSolid } from '@/components/Button'
 import RadioButton from "@/components/RadioButton";
 import { useToast } from '../Toast';
 import { appFetch } from '@/utils/appFetch';
+import SafeMessage from '@/components/SafeMessage';
 
 function EditMemberForm({
     handleSubmit,
@@ -122,6 +123,11 @@ function EditMemberForm({
                         />
                     </div>
                 </fieldset>
+                {(errors.gender) && (
+                    <p role="alert" className="text-red-500 text-sm">
+                        {errors.gender}
+                    </p>
+                )}
             </div>
             <div>
                 <p id="dob-label" className="text-sm font-medium">
@@ -363,6 +369,11 @@ function EditMemberForm({
                     ))}
                 </div>
             </fieldset>
+            {(errors.descendant) && (
+                <p role="alert" className="text-red-500 text-sm">
+                    {errors.descendant}
+                </p>
+            )}
             {formData?.descendant === 'No' &&
                 <div className="p-2 mt-4 border border-border_color rounded-lg">
                     <div className="flex gap-2 mb-2">
@@ -397,7 +408,7 @@ function EditMemberForm({
                     </div>
                 </div>}
             <div className='mt-8 mb-4'>
-                {submitError && <p role="alert" className="text-text_color text-sm mb-2 flex items-start gap-1"><span className='-mt-0.5'><Error /></span><span dangerouslySetInnerHTML={{ __html: submitError }} /></p>}
+                {submitError && <p role="alert" className="text-text_color text-sm mb-2 flex items-start gap-1"><span className='-mt-0.5'><Error /></span><span><SafeMessage text={submitError} /></span></p>}
                 <ButtonSolid type="submit" className="w-full" disabled={submitting} buttonText={submitting ? "Updating..." : "Update Details"} />
             </div>
 

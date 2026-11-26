@@ -3,14 +3,7 @@ import ReactDom from 'react-dom';
 import { SearchIcon, CloseIcon } from '@/utils/Icons';
 import Radio from '@/components/RadioButton';
 import { useInfiniteScroll } from '@/utils/useInfiniteScroll';
-
-function highlightText(text: string, searchText: string): string {
-    if (!searchText) return text;
-    // Escape special regex characters like dots to treat them as literals
-    const escapedSearchText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(${escapedSearchText})`, 'gi');
-    return text.replace(regex, '<span class="bg-accent_color text-accent_contrast">$1</span>');
-}
+import HighlightText from '@/components/HighlightText';
 
 interface SingleSelectPopupProps {
     label: string;
@@ -176,7 +169,7 @@ export default function SingleSelectPopup({ label, placeholder, options, value, 
                                                             <Radio
                                                                 checked={value === opt}
                                                                 readOnly={true}
-                                                                label={<span dangerouslySetInnerHTML={{ __html: highlightText(opt, search) }} />}
+                                                                label={<span><HighlightText text={opt} search={search} /></span>}
                                                                 className="w-full !justify-start"
                                                             />
                                                         </div>

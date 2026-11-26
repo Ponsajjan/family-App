@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import prisma from "@/db/db";
-import { generateToken } from '@/utils/auth';
+import { generateToken, buildSignedAuthIds, setSessionCookies } from '@/utils/auth';
 
 const DEBOUNCE_MS = 30 * 1000;
 const ATTEMPT_LIMIT = 8; // Maximum attempts before lockout
@@ -20,7 +20,7 @@ interface LoginResponse {
 }
 
 export type LoginResult = 
-  | { success: true; message: string; token: string; userType: string; authId: string; familyId: number; mainMemberName: string }
+  | { success: true; message: string; userType: string; authId: string; familyId: number; mainMemberName: string }
   | { success: false; error: string };
 
 export async function login(formData: FormData): Promise<LoginResult> {
@@ -91,11 +91,23 @@ export async function login(formData: FormData): Promise<LoginResult> {
 
         const userType = login.moderatorName === "Admin" ? "Admin" : "Member";
 
+        // Signed list of family accounts this device has proven (see
+        // getAllAuthIds). The super-admin isn't a family, so it has none.
+        const previousToken = cookieStore.get('token')?.value;
+        const signedIds = userType === "Admin"
+            ? []
+            : await buildSignedAuthIds(previousToken, [login.memberAuthId]);
+
         const token = await generateToken({
             authId: login.id,
             memberId: login.mainMemberId,
-            userType: userType
+            userType: userType,
+            ids: signedIds,
         });
+
+        // The session cookie is set here, server-side, as httpOnly — the token
+        // is never handed to page scripts.
+        setSessionCookies(cookieStore, token, userType);
 
         let authIdToReturn = login.memberAuthId || 'Unknown';
 
@@ -105,8 +117,11 @@ export async function login(formData: FormData): Promise<LoginResult> {
                 const accounts: string[] = JSON.parse(existingAuthIdsCookie);
                 if (Array.isArray(accounts)) {
                     // Check if memberAuthId or moderatorAuthId already exists in the logged accounts list
+                    // Only reuse the moderator account id if this device has
+                    // actually proven it (it's in the signed list).
                     const foundId = accounts.find(id =>
-                        id === login.memberAuthId || id === login.moderatorAuthId
+                        id === login.memberAuthId ||
+                        (id === login.moderatorAuthId && signedIds.includes(id))
                     );
                     if (foundId) {
                         authIdToReturn = foundId;
@@ -120,7 +135,6 @@ export async function login(formData: FormData): Promise<LoginResult> {
         return {
             success: true,
             message: "Login successful",
-            token,
             userType,
             authId: authIdToReturn,
             familyId: login.id,

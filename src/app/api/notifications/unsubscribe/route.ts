@@ -14,9 +14,47 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
-        const { endpoint, familyAuthId } = await request.json();
-        if (!endpoint) {
+        const { endpoint, familyAuthId, allFamilies } = await request.json();
+        if (!endpoint || typeof endpoint !== "string") {
             return NextResponse.json({ error: "Endpoint is required" }, { status: 400 });
+        }
+
+        // Logout: remove this device's rows for every family the caller has
+        // on this device — the active session's family plus each account in
+        // the `authId` account-list cookie. Always scoped to this device's
+        // endpoint, so it can't touch other devices' subscriptions.
+        if (allFamilies === true) {
+            let listedAuthIds: string[] = [];
+            const authIdCookie = request.cookies.get("authId")?.value;
+            if (authIdCookie) {
+                try {
+                    const parsed = JSON.parse(authIdCookie);
+                    if (Array.isArray(parsed)) {
+                        listedAuthIds = parsed.filter((id): id is string => typeof id === "string" && id.length > 0);
+                    }
+                } catch {
+                    // Malformed cookie: fall back to the active family only.
+                }
+            }
+
+            const authIds = new Set<number>([decoded.authId]);
+            if (listedAuthIds.length > 0) {
+                const auths = await prisma.auth.findMany({
+                    where: {
+                        OR: [
+                            { memberAuthId: { in: listedAuthIds } },
+                            { moderatorAuthId: { in: listedAuthIds } },
+                        ],
+                    },
+                    select: { id: true },
+                });
+                auths.forEach(a => authIds.add(a.id));
+            }
+
+            await prisma.pushSubscription.deleteMany({
+                where: { endpoint, authId: { in: Array.from(authIds) } },
+            });
+            return NextResponse.json({ success: true });
         }
 
         // By default this unsubscribes the currently active session's family

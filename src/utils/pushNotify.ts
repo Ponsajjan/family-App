@@ -138,8 +138,23 @@ function msUntilNextRun(): number {
 declare const globalThis: { pushSchedulerStarted?: boolean } & typeof global;
 
 export function startDailyNotificationScheduler() {
+    // Deployments that trigger GET /api/cron/notifications from an external
+    // scheduler must turn this off, otherwise every event is pushed twice.
+    if (process.env.DISABLE_NOTIFICATION_SCHEDULER === "true") {
+        console.log("[push] In-process notification scheduler disabled (DISABLE_NOTIFICATION_SCHEDULER=true).");
+        return;
+    }
     if (globalThis.pushSchedulerStarted) return;
     globalThis.pushSchedulerStarted = true;
+
+    // Recompute the delay before every run instead of sleeping a fixed 24h,
+    // so timer drift and long-running sends don't push the run time later
+    // each day.
+    const scheduleNext = () => {
+        const delay = msUntilNextRun();
+        setTimeout(runAndReschedule, delay);
+        return delay;
+    };
 
     const runAndReschedule = async () => {
         try {
@@ -148,10 +163,9 @@ export function startDailyNotificationScheduler() {
         } catch (err) {
             console.error("[push] Daily notification run failed:", err);
         }
-        setTimeout(runAndReschedule, 24 * 60 * 60 * 1000);
+        scheduleNext();
     };
 
-    const delay = msUntilNextRun();
-    setTimeout(runAndReschedule, delay);
+    const delay = scheduleNext();
     console.log(`[push] Daily notification scheduler started; next run in ${Math.round(delay / 60000)} min.`);
 }

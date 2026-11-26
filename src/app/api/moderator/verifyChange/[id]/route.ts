@@ -9,11 +9,41 @@ import { handleAddRelationshipCase } from "./handleAddRelationshipCase";
 import { handleEditMemberCase } from "./handleEditMemberCase";
 // import { revalidatePath } from "next/cache";
 import { bumpFamilyUpdateVersion } from "@/utils/syncUtils";
+import { ApplyRequestError } from "./utils";
 
-interface RequestData {
-  formData: any;
-  memberId: number;
-  type: "Edit Member" | "Add Relationship" | "Edit Relationship";
+type RequestType = "Edit Member" | "Add Relationship" | "Edit Relationship";
+
+function toMemberId(value: unknown): number {
+  const id = typeof value === 'number' ? value : Number(value);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ApplyRequestError("Stored request contains an invalid member id", 400);
+  }
+  return id;
+}
+
+/** Collects every member id (other than the edited member) that a stored request touches. */
+function collectReferencedMemberIds(type: RequestType, details: any): number[] {
+  const ids: number[] = [];
+  const pushList = (list: unknown) => {
+    if (list == null) return;
+    if (!Array.isArray(list)) throw new ApplyRequestError("Stored request details are invalid", 400);
+    for (const item of list) {
+      ids.push(toMemberId(item && typeof item === 'object' ? (item as any).id : item));
+    }
+  };
+
+  if (type === "Add Relationship") {
+    if (details.partnerId != null) ids.push(toMemberId(details.partnerId));
+    pushList(details.fatherOf);
+    pushList(details.motherOf);
+  } else if (type === "Edit Relationship") {
+    if (details.deleteData?.partnerId) ids.push(toMemberId(details.deleteData.partnerId));
+    if (details.hasPartner) ids.push(toMemberId(details.hasPartner));
+    pushList(details.deleteData?.childrenId);
+    pushList(details.childrenOrder);
+  }
+
+  return [...new Set(ids)];
 }
 
 export async function GET(request: NextRequest) {
@@ -35,10 +65,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Invalid token" }, { status: 401 });
     }
 
-    // First fetch changeData separately
-    const changeData = await prisma.requestDetails.findUnique({
-      where: { id: requestId },
+    // Any logged-in user may view a change request, but only within their own family.
+    // Approving (PUT) and rejecting (DELETE) still require Moderator access.
+    // First fetch changeData separately (scoped to the user's family)
+    const changeData = await prisma.requestDetails.findFirst({
+      where: { id: requestId, authId: decoded.authId },
       select: {
+        authId: true,
         type: true,
         details: true,
         memberId: true,
@@ -51,8 +84,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Then fetch member data
-    const member = await prisma.member.findUnique({
-      where: { id: changeData?.memberId },
+    const member = await prisma.member.findFirst({
+      where: { id: changeData.memberId, authId: decoded.authId },
       select: {
         id: true,
         name: true,
@@ -152,56 +185,69 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Access denied: Moderator access required" }, { status: 403 });
     }
 
-    // Request validation
-    const requestData: RequestData = await request.json();
-
-    if (!requestData.formData || !requestData.memberId || !requestData.type) {
-      return NextResponse.json(
-        { error: "Invalid request data" },
-        { status: 400 }
-      );
-    }
-
-    // Verify member exists and belongs to the lineage
-    const member = await prisma.member.findFirst({
-      where: {
-        id: requestData.memberId,
-        authId: authId
-      },
-      select: { id: true, verified: true },
-    });
-
-    if (!member) {
-      return NextResponse.json({ error: "Member not found" }, { status: 404 });
-    }
-
-    // Prevent self-referential relationships
-    if ('partnerId' in requestData.formData &&
-      requestData.formData.partnerId === requestData.memberId) {
-      return NextResponse.json(
-        { error: "Cannot set self as partner" },
-        { status: 400 }
-      );
-    }
-
-    // Process request in transaction
+    // The stored RequestDetails row is the source of truth; the request body is ignored
+    // (the moderator UI has no way to edit a request before approving it).
     const result = await prisma.$transaction(
       async (tx) => {
-        const handlers: Record<string, any> = {
+        const stored = await tx.requestDetails.findFirst({
+          where: { id: requestId, authId: authId },
+          select: { type: true, details: true, memberId: true },
+        });
+        if (!stored) throw new ApplyRequestError("Request not found", 404);
+
+        // Verify member exists and belongs to the lineage
+        const member = await tx.member.findFirst({
+          where: { id: stored.memberId, authId: authId },
+          select: { id: true },
+        });
+        if (!member) throw new ApplyRequestError("Member not found", 404);
+
+        let details: any;
+        try {
+          details = JSON.parse(stored.details || '{}');
+        } catch {
+          throw new ApplyRequestError("Stored request details are invalid", 400);
+        }
+        if (!details || typeof details !== 'object' || Array.isArray(details)) {
+          throw new ApplyRequestError("Stored request details are invalid", 400);
+        }
+
+        const handlers: Record<RequestType, (data: any, tx: any) => Promise<any>> = {
           "Edit Member": applyHandleEditMember,
           "Add Relationship": applyHandleAddRelationship,
           "Edit Relationship": applyHandleEditRelationship
         };
 
-        const handler = handlers[requestData.type];
-        if (!handler) throw new Error("Invalid operation type");
+        const handler = handlers[stored.type as RequestType];
+        if (!handler) throw new ApplyRequestError("Invalid operation type", 400);
 
-        const result = await handler(requestData, tx);
-
-        // Delete the request only if the operation was successful
-        if (result.success === true) {
-          await tx.requestDetails.delete({ where: { id: requestId } });
+        // Prevent self-referential relationships
+        if (details.partnerId != null && Number(details.partnerId) === stored.memberId) {
+          throw new ApplyRequestError("Cannot set self as partner", 400);
         }
+
+        // Every member referenced by the request must belong to the same family
+        const referencedIds = collectReferencedMemberIds(stored.type as RequestType, details);
+        if (referencedIds.length > 0) {
+          const count = await tx.member.count({
+            where: { id: { in: referencedIds }, authId: authId },
+          });
+          if (count !== referencedIds.length) {
+            // 400 rather than 403: the moderator UI treats 403 as "logged out"
+            throw new ApplyRequestError("One or more referenced members no longer exist or do not belong to this family", 400);
+          }
+        }
+
+        const result = await handler(
+          { memberId: stored.memberId, type: stored.type, formData: details },
+          tx
+        );
+
+        if (result?.success !== true) {
+          throw new ApplyRequestError(result?.message || "Failed to apply request", 409);
+        }
+
+        await tx.requestDetails.delete({ where: { id: requestId } });
 
         return result;
       },
@@ -224,7 +270,22 @@ export async function PUT(request: NextRequest) {
   } catch (error: any) {
     console.error("Error in PUT request:", error);
 
-    if (error.code === "P2025") {
+    if (error instanceof ApplyRequestError) {
+      return NextResponse.json(
+        { success: false, message: error.message, error: error.message },
+        { status: error.status }
+      );
+    }
+
+    // Handlers throw plain { success: false, message, error } objects for validation failures
+    if (error && !(error instanceof Error) && error.success === false && error.message) {
+      return NextResponse.json(
+        { success: false, message: error.message, error: error.error || error.message },
+        { status: 409 }
+      );
+    }
+
+    if (error?.code === "P2025") {
       return NextResponse.json(
         { error: "Member not found" },
         { status: 404 }
@@ -296,10 +357,16 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Delete the request details
-    await prisma.requestDetails.delete({
-      where: { id: editDataId },
+    // Delete the request details (scoped to the moderator's family)
+    const deleted = await prisma.requestDetails.deleteMany({
+      where: { id: editDataId, authId: authId },
     });
+    if (deleted.count === 0) {
+      return NextResponse.json(
+        { error: "Request not found" },
+        { status: 404 }
+      );
+    }
 
     await bumpFamilyUpdateVersion(authId);
 

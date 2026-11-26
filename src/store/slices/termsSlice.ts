@@ -59,6 +59,9 @@ export interface TermsState {
   // so it still blocks a second switch even if ChoosePopup is closed and
   // reopened (a fresh mount) while the first switch's refresh is pending.
   switchingAccount: boolean;
+  // Message from the most recent failed fetchTermsData (null when the last
+  // fetch succeeded or none has run yet).
+  error: string | null;
 }
 
 // ─── Thunk ───────────────────────────────────────────────────────────────────
@@ -107,6 +110,7 @@ const initialState: TermsState = {
   anyAccountHasIssues: false,
   latestRequestId: null,
   switchingAccount: false,
+  error: null,
 };
 
 const termsSlice = createSlice({
@@ -146,6 +150,11 @@ const termsSlice = createSlice({
     setChoosePopupAccounts(state, action: PayloadAction<ChoosePopupAccount[]>) {
       state.chooseAccountPopup = action.payload;
     },
+    // Back to the initial (logged-out) state — dispatched on logout so the
+    // next session on this device never sees the previous one's data.
+    resetTerms() {
+      return initialState;
+    },
     updateAccountIssues(state, action: PayloadAction<{ hasChanges: boolean, anyOtherAccountHasIssues: boolean }>) {
       const { hasChanges, anyOtherAccountHasIssues } = action.payload;
       const currentAccount = state.accounts.find(acc => String(acc.authId) === String(state.currentAuthId));
@@ -171,6 +180,7 @@ const termsSlice = createSlice({
         if (action.meta.requestId !== state.latestRequestId) return;
 
         state.loading = false;
+        state.error = null;
         state.mainMemberName = action.payload.mainMemberName;
         state.moderatorGroups = action.payload.moderatorGroups;
         state.currentAuthId = action.payload.currentAuthId;
@@ -183,6 +193,10 @@ const termsSlice = createSlice({
       .addCase(fetchTermsData.rejected, (state, action) => {
         if (action.meta.requestId !== state.latestRequestId) return;
         state.loading = false;
+        const payload = action.payload as { status?: number; message?: string } | undefined;
+        state.error = payload?.status === 401
+          ? 'Unauthorized'
+          : payload?.message || action.error.message || 'Failed to fetch page data';
       });
   },
 });
@@ -198,6 +212,7 @@ export const {
   setTermsData,
   setChoosePopupAccounts,
   updateAccountIssues,
+  resetTerms,
 } = termsSlice.actions;
 
 export default termsSlice.reducer;

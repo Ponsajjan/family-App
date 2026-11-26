@@ -15,6 +15,7 @@ import SlidePanel from "@/components/SlidePanel";
 import Container from "@/components/Container";
 import Link from "next/link";
 import { appFetch } from "@/utils/appFetch";
+import HighlightText from "@/components/HighlightText";
 
 export default function VerifyMember() {
   const toast = useToast();
@@ -142,12 +143,6 @@ export default function VerifyMember() {
     loadMore
   );
 
-  function highlightText(text: string, searchText: string): string {
-    if (!searchText) return text;
-    const regex = new RegExp(`(${searchText})`, 'gi');
-    return text.replace(regex, '<span class="bg-accent_color text-accent_contrast">$1</span>');
-  }
-
   const handleShowDetails = (member: any) => {
     if (preparingList) return
     setShowDetailsFor(member);
@@ -266,12 +261,9 @@ export default function VerifyMember() {
                           <div className="flex flex-wrap gap-2">
                             {member.gender === "Male" && <Male />}
                             {member.gender === "Female" && <Female />}
-                            <div
-                              className="font-medium"
-                              dangerouslySetInnerHTML={{
-                                __html: highlightText(member.name, params.search),
-                              }}
-                            />
+                            <div className="font-medium">
+                              <HighlightText text={member.name} search={params.search} />
+                            </div>
                           </div>
                           <div className="flex text-xs md:text-sm opacity-65 flex-wrap">
                             {member.id === mainMemberId ? (

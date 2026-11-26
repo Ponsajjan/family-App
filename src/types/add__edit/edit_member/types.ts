@@ -29,6 +29,8 @@ export interface EditMemberFormValueTypes {
 
 export interface EditMemberFormErrorTypes {
     name?: string
+    gender?: string,
+    descendant?: string,
     birth_day?: string,
     death_day?: string,
     phone_number?: string

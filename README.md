@@ -82,6 +82,7 @@ A full-stack web application for building and managing family trees, built with 
 | `VAPID_PRIVATE_KEY` | Web Push VAPID private key | `npx web-push generate-vapid-keys` |
 | `VAPID_SUBJECT` | Contact URI sent with push requests | `mailto:you@example.com` |
 | `CRON_SECRET` | Shared secret to trigger the daily notification job externally | long random string |
+| `DISABLE_NOTIFICATION_SCHEDULER` | Set to `true` when an external cron calls `/api/cron/notifications`, to avoid double sends | `false` |
 
 Copy `.env.example` to `.env.local` and set each value.
 
@@ -118,7 +119,7 @@ When a family member's birthday or deathday falls on the current day, every devi
 - A custom service worker (`worker/index.js`, merged into the generated PWA service worker) shows the notification and handles taps.
 - The server checks for today's events and sends notifications via `src/utils/pushNotify.ts`. This runs two ways:
   - **Automatically**, once a day (default 8:00 AM IST, configurable via `NOTIFICATION_HOUR` / `NOTIFICATION_MINUTE`), via an in-process scheduler started in `src/instrumentation.ts` — no extra setup needed for a single-instance self-hosted deployment.
-  - **On demand / externally**, via `GET /api/cron/notifications?secret=<CRON_SECRET>`, for deployments that prefer an external scheduler (e.g. multiple instances, serverless).
+  - **On demand / externally**, via `GET /api/cron/notifications` with header `x-cron-secret: <CRON_SECRET>` (or `Authorization: Bearer <CRON_SECRET>`), for deployments that prefer an external scheduler (e.g. multiple instances, serverless). If you use an external scheduler, set `DISABLE_NOTIFICATION_SCHEDULER=true` so the in-process scheduler doesn't send the same notifications a second time.
 
 Requires `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to be set (see Environment Variables above).
 

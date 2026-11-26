@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { setCookie } from 'cookies-next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/Toast';
-import { useSWRConfig } from 'swr';
+import { useClearFamilyCache } from '@/utils/useClearFamilyCache';
+import { AUTH_ID_COOKIE_MAX_AGE, SELECTED_AUTH_ID_COOKIE_MAX_AGE } from '@/utils/cookieConfig';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
 import { setAccounts, setCurrentAuthId, setMainMemberName, AccountDetail, setIsModerator, setChoosePopupAccounts, fetchTermsData } from '@/store/slices/termsSlice';
@@ -21,25 +22,7 @@ function SwitchLoginList({ showLogin, handleSidePanelToggle }: { showLogin: bool
     const [errorTrigger, setErrorTrigger] = useState(0);
     const { storeLoginValues } = useAuth();
     const toast = useToast();
-    const { cache, mutate } = useSWRConfig();
-
-    const clearFamilyCache = () => {
-        const allKeys = Array.from(cache.keys());
-        allKeys.forEach(key => {
-            if (typeof key === 'string') {
-                const isApiMatch = (path: string) =>
-                    path.startsWith('/api/calendar/') ||
-                    path.startsWith('/api/tree') ||
-                    path.startsWith('/api/relatives') ||
-                    path.startsWith('/api/terms') ||
-                    path.startsWith('/api/moderator');
-
-                if (isApiMatch(key) || (key.startsWith('$inf$') && isApiMatch(key.substring(5)))) {
-                    mutate(key, undefined, { revalidate: false });
-                }
-            }
-        });
-    };
+    const clearFamilyCache = useClearFamilyCache();
 
     const handleToggleChange = async (account: AccountDetail) => {
         if (isToggling) return;
@@ -87,11 +70,11 @@ function SwitchLoginList({ showLogin, handleSidePanelToggle }: { showLogin: bool
                     const data = await response.json();
                     if (data.success) {
                         // 1. Update session token first
-                        storeLoginValues(data.newtoken, data.userType, data.authId);
+                        storeLoginValues(data.userType, data.authId);
 
                         // 2. Then update selected accounts cookies/state
                         const selectedAuthIds = updated.filter(acc => acc.current).map(acc => acc.authId);
-                        setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge: 60 * 60 * 24 * 30 });
+                        setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge: SELECTED_AUTH_ID_COOKIE_MAX_AGE, path: '/' });
 
                         dispatch(setChoosePopupAccounts(
                             updated
@@ -106,6 +89,8 @@ function SwitchLoginList({ showLogin, handleSidePanelToggle }: { showLogin: bool
 
                         // 3. Finally clear all related caches
                         clearFamilyCache();
+                    } else {
+                        toast?.show(data.error || "Could not switch account session", "error", 5000);
                     }
                 } catch (err) {
                     console.error("Auto-switch error:", err);
@@ -114,7 +99,7 @@ function SwitchLoginList({ showLogin, handleSidePanelToggle }: { showLogin: bool
             } else {
                 // Case 2: Just toggling an account that isn't the current active session
                 const selectedAuthIds = updated.filter(acc => acc.current).map(acc => acc.authId);
-                setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge: 60 * 60 * 24 * 30 });
+                setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge: SELECTED_AUTH_ID_COOKIE_MAX_AGE, path: '/' });
 
                 dispatch(setChoosePopupAccounts(
                     updated
@@ -157,7 +142,7 @@ function SwitchLoginList({ showLogin, handleSidePanelToggle }: { showLogin: bool
             });
 
             const data = await res.json();
-            if (data.token) {
+            if (data.success) {
                 // Check if account already exists
                 const accountExists = accounts.some(acc => acc.authId === data.authId);
                 if (accountExists) {
@@ -180,11 +165,10 @@ function SwitchLoginList({ showLogin, handleSidePanelToggle }: { showLogin: bool
                     newAccount // Add new account as current
                 ];
 
-                storeLoginValues(data.token, data.userType, data.authId);
-                const maxAge = 180 * 24 * 60 * 60; // 180 days
-                setCookie('authId', JSON.stringify(updatedAccounts.map(a => a.authId)), { maxAge, path: '/' });
+                storeLoginValues(data.userType, data.authId);
+                setCookie('authId', JSON.stringify(updatedAccounts.map(a => a.authId)), { maxAge: AUTH_ID_COOKIE_MAX_AGE, path: '/' });
                 const selectedAuthIds = updatedAccounts.filter(acc => acc.current).map(acc => acc.authId);
-                setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge, path: '/' });
+                setCookie('selectedAuthId', JSON.stringify(selectedAuthIds), { maxAge: SELECTED_AUTH_ID_COOKIE_MAX_AGE, path: '/' });
                 // Mirror exactly what went into the cookie
                 dispatch(setChoosePopupAccounts(
                     updatedAccounts

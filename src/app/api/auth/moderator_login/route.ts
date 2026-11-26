@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateToken, verifyToken } from "@/utils/auth";
+import { generateToken, verifyToken, buildSignedAuthIds, setSessionCookies } from "@/utils/auth";
 import prisma from "@/db/db";
 
 export async function POST(request: NextRequest) {
@@ -38,19 +38,23 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate token
+    const ids = await buildSignedAuthIds(token, [login.memberAuthId, login.moderatorAuthId]);
     const newtoken = await generateToken({
       authId: login.id,
       memberId: login.mainMemberId,
       userType: "Moderator",
+      ids,
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
+      success: true,
       message: "Login successful",
-      newtoken,
       userType: "Moderator",
       authId: login.moderatorAuthId,
       oldAuthId: login.memberAuthId
     }, { status: 200 });
+    setSessionCookies(response.cookies, newtoken, "Moderator");
+    return response;
 
   } catch (error) {
     console.error("Error logging in:", error);

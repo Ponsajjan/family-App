@@ -2,16 +2,17 @@
 
 import React, { createContext, useContext, useState, useRef, useCallback, useMemo } from "react";
 import { CloseIcon, Error, Info, Success, Warning } from "@/utils/Icons";
+import SafeMessage from "@/components/SafeMessage";
 
 interface Toast {
     id: number;
-    component: string;
+    component: React.ReactNode;
     type: 'info' | 'success' | 'error' | 'warning';
     duration: number;
 }
 
 interface ToastContextType {
-    show: (component: string, type: Toast["type"], timeout?: number) => void;
+    show: (component: React.ReactNode, type: Toast["type"], timeout?: number) => void;
     close: (id: number) => void;
 }
 
@@ -25,6 +26,7 @@ export const useToast = () => {
 function ToastProvider({ children }: { children: React.ReactNode }) {
     const [toasts, setToasts] = useState<Toast[]>([]);
     const timeoutsRef = useRef<{ [key: number]: NodeJS.Timeout }>({});
+    const nextIdRef = useRef(0);
 
     const close = useCallback((id: number) => {
         clearTimeout(timeoutsRef.current[id]);
@@ -33,8 +35,8 @@ function ToastProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     const show = useCallback(
-        (component: string, type: Toast["type"] = 'info', timeout: number = 5000) => {
-            const id = Date.now();
+        (component: React.ReactNode, type: Toast["type"] = 'info', timeout: number = 5000) => {
+            const id = ++nextIdRef.current;
             setToasts((prevToasts) => [...prevToasts, { id, component, type, duration: timeout }]);
 
             const timeoutId = setTimeout(() => {
@@ -79,7 +81,7 @@ function ToastProvider({ children }: { children: React.ReactNode }) {
                     >
                         <div className="flex justify-between gap-2">
                             {toastIcons[type]}
-                            <span className="md:text-xl text-text_color w-72" dangerouslySetInnerHTML={{ __html: component }} />
+                            <span className="md:text-xl text-text_color w-72"><SafeMessage text={component} /></span>
                             <button
                                 onClick={() => close(id)}
                                 className="w-6 h-6"

@@ -61,9 +61,10 @@ export async function fetchCalendarData(month: number, year: number, allAuthIds:
     const calcAge = (eventYear: number | null, refYear: number): number | 'n/a' =>
         eventYear && eventYear < refYear ? refYear - eventYear : 'n/a';
 
-    // Build ISO string from components without toIST or Date construction
+    // Build the ISO string in UTC so it doesn't depend on the server's timezone.
+    // Clients must read it back with UTC getters (getUTCDate etc.).
     const makeDate = (y: number | null, m: number, d: number) =>
-        new Date(y || 1600, m - 1, d).toISOString();
+        new Date(Date.UTC(y || 1600, m - 1, d)).toISOString();
 
     for (const member of members) {
         if (member.birthMonth === month) {

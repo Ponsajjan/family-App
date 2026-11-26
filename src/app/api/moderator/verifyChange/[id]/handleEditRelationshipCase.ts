@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/db/db";
-import { formatDate } from "./utils";
+import { escapeHtml, formatDate } from "./utils";
 
 interface EditRelationshipDetails {
   deleteData?: {
@@ -144,7 +144,7 @@ export async function handleEditRelationshipCase(member: any, changeData: any) {
   // Generate HTML
   const htmlContent = `
     <div class="space-y-2 bg-main_background text-text_color">
-      <div class="italic mb-4">---- ${changeData.type || 'Edit Relationship'} ----</div>
+      <div class="italic mb-4">---- ${escapeHtml(changeData.type || 'Edit Relationship')} ----</div>
       <div class="flex">
         <div class="font-medium md:font-semibold min-w-[6.25rem]">
             <div class="flex">
@@ -152,7 +152,7 @@ export async function handleEditRelationshipCase(member: any, changeData: any) {
                 <span class="border-b border-dotted border-border_color w-full mb-1 mx-1"></span>
             </div>
         </div>
-        <div>${changeDetails.member || '-'}</div>
+        <div>${escapeHtml(changeDetails.member || '-')}</div>
       </div>
     
       <div class="flex">
@@ -163,7 +163,7 @@ export async function handleEditRelationshipCase(member: any, changeData: any) {
           </div>
         </div>
         <div> <span class="${hasPartnerChanges ? 'line-through' : ''} ">
-          ${changeDetails.partner?.name || '-'}</span>
+          ${escapeHtml(changeDetails.partner?.name || '-')}</span>
           <span class="text-blue-600 font-medium">${hasPartnerChanges ? ' (Removed)' : ''}</span>
         </div>
       </div>
@@ -187,9 +187,9 @@ export async function handleEditRelationshipCase(member: any, changeData: any) {
           .sort((a, b) => (a.newOrder || a.currentOrder || 0) - (b.newOrder || b.currentOrder || 0))
           .map(child => `
                     <div class="flex gap-1 items-center flex-wrap">
-                      <span>${child.newOrder || child.currentOrder}. ${child.name}</span>
+                      <span>${escapeHtml(child.newOrder || child.currentOrder)}. ${escapeHtml(child.name)}</span>
                       <span class="text-blue-600 font-medium">
-                        ${child.newOrder && child.newOrder !== child.currentOrder ? `(Moved from ${child.currentOrder})` : ''}
+                        ${child.newOrder && child.newOrder !== child.currentOrder ? `(Moved from ${escapeHtml(child.currentOrder)})` : ''}
                       </span>
                     </div>
                   `).join('')}
@@ -202,7 +202,7 @@ export async function handleEditRelationshipCase(member: any, changeData: any) {
         .sort((a, b) => (a.currentOrder || 0) - (b.currentOrder || 0))
         .map(child => `
                   <div class="flex gap-1 items-center flex-wrap">
-                    <span>${child.currentOrder}. ${child.name}</span>
+                    <span>${escapeHtml(child.currentOrder)}. ${escapeHtml(child.name)}</span>
                   </div>
                 `).join('')}
             </div>
@@ -217,9 +217,9 @@ export async function handleEditRelationshipCase(member: any, changeData: any) {
                     <div class="flex gap-1 items-center flex-wrap">
                       <span>${index + 1}.</span>
                       <span class="line-through ">
-                         ${child.name}
+                         ${escapeHtml(child.name)}
                       </span>
-                      <span class="text-blue-600 font-medium"> (Removed order ${child.currentOrder})</span>
+                      <span class="text-blue-600 font-medium"> (Removed order ${escapeHtml(child.currentOrder)})</span>
                     </div>
                   `).join('')
         }

@@ -7,6 +7,8 @@ import validator from "validator";
   
     if (!formData.name) errorMessage.name = "Name is required";
     if (formData.name == 'undefined' || formData.name == 'Undefined') errorMessage.name = "Can not use this nane";
+    if (formData.gender === undefined) errorMessage.gender = "Choose gender";
+    if (formData.descendant === undefined) errorMessage.descendant = "Choose descendance";
     
     // Utility function for validating dates
     function validateDate(day:string | null, month:string, year:string | null, format = "DD-MM-YYYY") {

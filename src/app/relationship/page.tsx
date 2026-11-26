@@ -115,7 +115,7 @@ function PersonPickerCard({
 }
 
 export default function RelationshipPage() {
-  const token = getCookie('token');
+  const token = getCookie('access'); // session token is httpOnly; 'access' is its readable companion
   const toast = useToast();
 
   const [selectedA, setSelectedA] = useState<SelectedPerson | null>(null);

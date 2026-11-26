@@ -10,6 +10,15 @@ interface CalendarMonthlyEvent {
     age: number | string;
 }
 
+// Event dates are sent as UTC-midnight ISO strings; rebuild them as local dates
+// from the UTC components so the day/month/year never shift with the viewer's timezone.
+const toEventDate = (iso: string | Date) => {
+    const d = new Date(iso);
+    const local = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    local.setFullYear(d.getUTCFullYear());
+    return local;
+};
+
 function OnDate({ events, onMemberClick }: { events: CalendarMonthlyEvent[], onMemberClick?: (id: string) => void }) {
 
     return (
@@ -35,12 +44,12 @@ function OnDate({ events, onMemberClick }: { events: CalendarMonthlyEvent[], onM
                                 <div className="text-xs font-light capitalize">
                                     {item.type === 'birthday' ? 'Born At:' : 'Died At:'}{' '}
                                     {item.hasDate ?
-                                        new Date(item.date).getFullYear() === 1600
-                                            ? format(item.date, 'd MMM')
-                                            : format(item.date, 'd MMM yyyy') :
-                                        new Date(item.date).getFullYear() === 1600
-                                            ? format(item.date, '-- MMM')
-                                            : format(item.date, '-- MM yyyy')
+                                        toEventDate(item.date).getFullYear() === 1600
+                                            ? format(toEventDate(item.date), 'd MMM')
+                                            : format(toEventDate(item.date), 'd MMM yyyy') :
+                                        toEventDate(item.date).getFullYear() === 1600
+                                            ? format(toEventDate(item.date), '-- MMM')
+                                            : format(toEventDate(item.date), '-- MM yyyy')
                                     }
                                 </div>
                             </div>

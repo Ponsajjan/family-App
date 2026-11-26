@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { ApplyRequestError } from "./utils";
 
 interface RequestData {
   formData: any;
@@ -128,9 +129,7 @@ export const applyHandleEditRelationship = async (data: RequestData, tx: any) =>
       errorMessage = error.message;
     }
 
-    return {
-      success: false,
-      message: errorMessage,
-    };
+    // Rethrow so the surrounding transaction rolls back and the route responds with an error status
+    throw new ApplyRequestError(errorMessage, error.code === 'P2025' ? 404 : 409);
   }
 };

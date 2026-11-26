@@ -8,6 +8,7 @@ import RadioButton from "@/components/RadioButton";
 import { AddMemberFormValueTypes, AddMemberFormErrorTypes } from '@/types/add__edit/add_member/types';
 import { Error } from '@/utils/Icons';
 import { appFetch } from '@/utils/appFetch';
+import SafeMessage from '@/components/SafeMessage';
 
 interface AddMemberFormProps {
     formData: AddMemberFormValueTypes;
@@ -393,7 +394,7 @@ function AddMemberForm({ formData, handleInputChange, handleDateBlur, handleForm
                 </div>
             </div>}
             <div className='mt-8 mb-4'>
-                {submitError && <p className="text-text_color text-sm mb-2 flex items-start gap-1"><span className='-mt-0.5'><Error /></span><span dangerouslySetInnerHTML={{ __html: submitError }} /></p>}
+                {submitError && <p className="text-text_color text-sm mb-2 flex items-start gap-1"><span className='-mt-0.5'><Error /></span><span><SafeMessage text={submitError} /></span></p>}
                 <ButtonSolid type="submit" disabled={loading} className="w-full" buttonText={loading ? "Adding..." : "Add Member"} />
             </div>
         </form>

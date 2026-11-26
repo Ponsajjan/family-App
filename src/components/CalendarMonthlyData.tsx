@@ -43,7 +43,7 @@ export default function CalendarMonthlyData({ eventDatesValue, month, year, toda
 
   const allMonthEvents = isStale
     ? [...pastEvents, ...todayEvents, ...tomorrowEvents, ...thisWeekEvents, ...upcomingEvents, ...selectedMonthEvents]
-      .sort((a, b) => new Date(a.date).getDate() - new Date(b.date).getDate())
+      .sort((a, b) => new Date(a.date).getUTCDate() - new Date(b.date).getUTCDate())
     : selectedMonthEvents;
 
   const renderEventList = (events: CalendarMonthlyEvent[], title: string) => {
@@ -57,7 +57,11 @@ export default function CalendarMonthlyData({ eventDatesValue, month, year, toda
         </div>
         <ul className="pl-5 md:pl-4 pb-1 list-none">
           {events.map((item, index) => {
-            const date = new Date(item.date);
+            // Event dates are UTC-midnight ISO strings; rebuild from UTC parts so the
+            // shown day/year doesn't shift with the viewer's timezone.
+            const utc = new Date(item.date);
+            const date = new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
+            date.setFullYear(utc.getUTCFullYear());
             const displayDate = new Date(year, month, date.getDate());
             const eventTypeLabel = item.type === 'birthday' ? 'Birthday' : 'Death anniversary';
 

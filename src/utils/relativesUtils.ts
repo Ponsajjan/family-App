@@ -90,7 +90,7 @@ export async function fetchRelativesData(
     // contain it, paginating at the DB level across that boundary — otherwise a
     // page fetched purely alphabetically over all "contains" matches can come
     // back with none of the "starts with" matches at all, burying/dropping them.
-    const members = await fetchPrioritizedMembers(where, select, { name: "asc" }, searchQuery, skip, take);
+    const members = await fetchPrioritizedMembers(where, select, [{ name: "asc" }, { id: "asc" }], searchQuery, skip, take);
 
     const totalCount = await totalCountPromise;
 

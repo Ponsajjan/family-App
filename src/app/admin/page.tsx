@@ -12,6 +12,7 @@ import Details from "./Details";
 import { ApiResponse, AuthEntry } from "@/types/admin/types";
 import Container from "@/components/Container";
 import { appFetch } from "@/utils/appFetch";
+import HighlightText from "@/components/HighlightText";
 
 export default function Relatives() {
   const toast = useToast();
@@ -119,12 +120,6 @@ export default function Relatives() {
     loadMore
   );
 
-  function highlightText(text: string, searchText: string): string {
-    if (!searchText) return text;
-    const regex = new RegExp(`(${searchText})`, 'gi');
-    return text.replace(regex, '<span class="bg-accent_color text-accent_contrast">$1</span>');
-  }
-
   const handleShowDetails = (credential: AuthEntry) => {
     setSelectedCredential(credential);
     setShowDetails(true);
@@ -178,11 +173,9 @@ export default function Relatives() {
                       className="cursor-pointer px-3 py-2 flex justify-between items-center border border-l-4 border-border_color bg-field_color rounded text-text_color md:hover:bg-field_color/80 transition-colors"
                     >
                       <div className="w-full">
-                        <div
-                          dangerouslySetInnerHTML={{
-                            __html: highlightText(row.mainMemberName, params.search),
-                          }}
-                        />
+                        <div>
+                          <HighlightText text={row.mainMemberName} search={params.search} />
+                        </div>
                       </div>
                     </div>
                   </div>

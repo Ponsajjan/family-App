@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/db/db";
-import { formatDate } from "./utils";
+import { escapeHtml, formatDate } from "./utils";
 
 interface ChildRelation {
   id: number;
@@ -57,8 +57,8 @@ export async function handleAddRelationshipCase(member: any, changeData: any) {
         isNew: false
       };
     } else if (details.partnerId) {
-      const partner = await prisma.member.findUnique({
-        where: { id: details.partnerId },
+      const partner = await prisma.member.findFirst({
+        where: { id: details.partnerId, authId: changeData.authId },
         select: { name: true }
       });
 
@@ -90,8 +90,8 @@ export async function handleAddRelationshipCase(member: any, changeData: any) {
         } else {
           // Add new child
           newChildrenIds.push(id);
-          const child = await prisma.member.findUnique({
-            where: { id },
+          const child = await prisma.member.findFirst({
+            where: { id, authId: changeData.authId },
             select: { name: true }
           });
           allChildren.push({
@@ -130,7 +130,7 @@ export async function handleAddRelationshipCase(member: any, changeData: any) {
   // Generate HTML response
   const htmlContent = `
     <div class="space-y-2 bg-main_background text-text_color">
-      <div class="italic mb-4">---- ${changeData.type || 'Add Relationship'} ----</div>
+      <div class="italic mb-4">---- ${escapeHtml(changeData.type || 'Add Relationship')} ----</div>
       
       <div class="flex">
         <div class="font-medium md:font-semibold min-w-[6.25rem]">
@@ -139,7 +139,7 @@ export async function handleAddRelationshipCase(member: any, changeData: any) {
                 <span class="border-b border-dotted border-border_color w-full mb-1 mx-1"></span>
             </div>
         </div>
-        <div>${changeDetails.member}</div>
+        <div>${escapeHtml(changeDetails.member)}</div>
       </div>
       
       ${changeDetails.partner ? `
@@ -151,7 +151,7 @@ export async function handleAddRelationshipCase(member: any, changeData: any) {
             </div>
           </div>
           <div class="${changeDetails.partner.isNew ? 'text-blue-600 font-medium' : ''}">
-            ${changeDetails.partner.name || '-'}
+            ${escapeHtml(changeDetails.partner.name || '-')}
           </div>
         </div>
       ` : ''}
@@ -171,7 +171,7 @@ export async function handleAddRelationshipCase(member: any, changeData: any) {
     return `
                 <div class="flex gap-1 items-center flex-wrap">
                   <span class="${isNew ? 'text-blue-600 font-medium' : ''}">
-                    ${index + 1}. ${child.name}
+                    ${index + 1}. ${escapeHtml(child.name)}
                   </span>
                 </div>
               `;

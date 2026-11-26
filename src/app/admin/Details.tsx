@@ -1,5 +1,4 @@
 import { LinkButtonSolid } from "@/components/Button";
-import { getCookie } from "cookies-next";
 import Container from "@/components/Container"
 import { HoldButton } from "@/components/HoldButton"
 import { useToast } from "@/components/Toast";
@@ -40,8 +39,7 @@ function Details({ selectedCredential, onDelete, openDetails }: { selectedCreden
             const response = await appFetch(`/api/admin/edit_login/${id}`, {
                 method: "DELETE",
                 headers: {
-                    "Content-Type": 'application/json',
-                    'Authorization': `Bearer ${getCookie('token')}`
+                    "Content-Type": 'application/json'
                 },
             });
 
@@ -76,8 +74,7 @@ function Details({ selectedCredential, onDelete, openDetails }: { selectedCreden
             const response = await appFetch(`/api/admin/moderator`, {
                 method: "POST",
                 headers: {
-                    "Content-Type": 'application/json',
-                    'Authorization': `Bearer ${getCookie('token')}`
+                    "Content-Type": 'application/json'
                 },
                 body: JSON.stringify({
                     moderatorName: newModerator.moderatorName.trim(),
@@ -136,8 +133,7 @@ function Details({ selectedCredential, onDelete, openDetails }: { selectedCreden
             const response = await appFetch(`/api/admin/moderator/${editingModerator.id}`, {
                 method: "PUT",
                 headers: {
-                    "Content-Type": 'application/json',
-                    'Authorization': `Bearer ${getCookie('token')}`
+                    "Content-Type": 'application/json'
                 },
                 body: JSON.stringify({
                     moderatorName: editModerator.moderatorName.trim(),
@@ -186,8 +182,7 @@ function Details({ selectedCredential, onDelete, openDetails }: { selectedCreden
             const response = await appFetch(`/api/admin/moderator/${id}`, {
                 method: "DELETE",
                 headers: {
-                    "Content-Type": 'application/json',
-                    'Authorization': `Bearer ${getCookie('token')}`
+                    "Content-Type": 'application/json'
                 },
             });
 

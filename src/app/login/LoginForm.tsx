@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/store";
-import { useSWRConfig } from "swr";
+import { useClearFamilyCache } from "@/utils/useClearFamilyCache";
 import { setCurrentAuthId, setMainMemberName, fetchTermsData } from "@/store/slices/termsSlice";
 import { login } from "./actions";
 export default function LoginForm() {
@@ -14,7 +14,7 @@ export default function LoginForm() {
     const [errorTrigger, setErrorTrigger] = useState(0);
     const [submitting, setSubmitting] = useState(false);
     const { storeLoginValues } = useAuth();
-    const { cache, mutate } = useSWRConfig();
+    const clearFamilyCache = useClearFamilyCache();
     const dispatch = useDispatch<AppDispatch>();
 
     async function handleSubmit(e: React.FormEvent) {
@@ -45,20 +45,7 @@ export default function LoginForm() {
 
             if (data.success) {
                 // Clear SWR cache for the previous family session
-                const allKeys = Array.from(cache.keys());
-                allKeys.forEach(key => {
-                    if (typeof key === 'string') {
-                        const isApiMatch = (path: string) =>
-                            path.startsWith('/api/calendar/') ||
-                            path.startsWith('/api/tree') ||
-                            path.startsWith('/api/relatives') ||
-                            path.startsWith('/api/moderator');
-
-                        if (isApiMatch(key) || (key.startsWith('$inf$') && isApiMatch(key.substring(5)))) {
-                            mutate(key, undefined, { revalidate: false });
-                        }
-                    }
-                });
+                clearFamilyCache();
 
                 // storeLoginValues merges this login into the existing
                 // authId/selectedAuthId cookies (creating them if this is the
@@ -69,7 +56,7 @@ export default function LoginForm() {
                 // was stale or empty (e.g. right after a hard reload, such as
                 // the full-page redirect an admin logout does), silently
                 // dropping every other family from the account list.
-                await storeLoginValues(data.token, data.userType, data.authId as string);
+                await storeLoginValues(data.userType, data.authId as string);
 
                 dispatch(setCurrentAuthId(data.authId as string));
                 dispatch(setMainMemberName(data.mainMemberName as string));

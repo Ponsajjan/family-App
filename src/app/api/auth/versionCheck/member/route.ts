@@ -30,7 +30,9 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ mismatch: false });
         }
 
-        const responseData = await fetchMemberData(memberId, loginAuthIds.length);
+        // Same accessible-family set the relatives list uses
+        const { allAuthIds } = await getAllAuthIds(authId, userType, selectedAuthId);
+        const responseData = await fetchMemberData(memberId, loginAuthIds.length, allAuthIds);
 
         if (!responseData) return NextResponse.json({ error: "Member not found" }, { status: 404 });
 

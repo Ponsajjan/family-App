@@ -44,8 +44,8 @@ export default function Page() {
             });
 
             const data = await res.json();
-            if (data.newtoken) {
-                await storeLoginValues(data.newtoken, data.userType, data.authId, data.oldAuthId);
+            if (data.success) {
+                await storeLoginValues(data.userType, data.authId, data.oldAuthId);
                 dispatch(setIsModerator(true));
                 dispatch(setCurrentAuthId(data.authId));
                 // Swap oldAuthId → new moderator authId in the accounts list

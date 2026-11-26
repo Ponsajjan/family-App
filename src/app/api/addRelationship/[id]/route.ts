@@ -140,6 +140,13 @@ export async function GET(request: NextRequest) {
   }
 }
 
+class RelationshipConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RelationshipConflictError';
+  }
+}
+
 interface ChildRelation {
   id: number;
   order?: number;
@@ -203,6 +210,29 @@ export async function PUT(request: NextRequest) {
         error: "Self-referential relationship"
       }, { status: 400 });
     }
+
+    // Every referenced member (partner / children) must exist and belong to the same family
+    const referencedIds = [
+      ...(updatedData.partnerId ? [updatedData.partnerId] : []),
+      ...(updatedData.fatherOf?.map(c => c?.id) || []),
+      ...(updatedData.motherOf?.map(c => c?.id) || [])
+    ];
+    if (
+      (updatedData.fatherOf !== undefined && !Array.isArray(updatedData.fatherOf)) ||
+      (updatedData.motherOf !== undefined && !Array.isArray(updatedData.motherOf)) ||
+      referencedIds.some(id => !Number.isInteger(id) || id <= 0)
+    ) {
+      return NextResponse.json({ success: false, error: "Invalid relationship data" }, { status: 400 });
+    }
+    const uniqueReferencedIds = [...new Set(referencedIds)];
+    if (uniqueReferencedIds.length > 0) {
+      const sameFamilyCount = await prisma.member.count({
+        where: { id: { in: uniqueReferencedIds }, authId: authId }
+      });
+      if (sameFamilyCount !== uniqueReferencedIds.length) {
+        return NextResponse.json({ success: false, error: "Member not found" }, { status: 404 });
+      }
+    }
     // Enhanced Child Validation - Check if children already have parents
     const existingChildren = currentMember?.gender === 'Male' ? currentMember.fatherOf : currentMember.motherOf;
     const newChildIds = [
@@ -223,6 +253,7 @@ export async function PUT(request: NextRequest) {
       const childrenWithParents = await prisma.member.findMany({
         where: {
           id: { in: childrenToCheckIds },
+          authId: authId,
           OR: [
             { fatherId: { not: null } },
             { motherId: { not: null } }
@@ -317,8 +348,8 @@ export async function PUT(request: NextRequest) {
       }
 
       // Check if the partner-to-be already has a partner
-      const partnerMember = await prisma.member.findUnique({
-        where: { id: updatedData.partnerId },
+      const partnerMember = await prisma.member.findFirst({
+        where: { id: updatedData.partnerId, authId: authId },
         select: {
           id: true,
           name: true,
@@ -348,7 +379,7 @@ export async function PUT(request: NextRequest) {
     ];
 
     const verifiedMembers = await prisma.member.findMany({
-      where: { id: { in: allIds }, verified: true },
+      where: { id: { in: allIds }, authId: authId, verified: true },
       select: { id: true }
     });
 
@@ -360,7 +391,11 @@ export async function PUT(request: NextRequest) {
     if (verifiedMembers.length > 0) {
       const newRelationships: Partial<UpdateData> = {};
 
-      newRelationships.partnerId = updatedData.partnerId;
+      // Only a partner that differs from the current one is a new relationship
+      newRelationships.partnerId =
+        updatedData.partnerId && updatedData.partnerId !== currentMember.partnerId
+          ? updatedData.partnerId
+          : undefined;
 
       const getNewRelationships = (currentIds: number[], updated?: ChildRelation[]) =>
         updated?.filter(child => !currentIds.includes(child.id)) || [];
@@ -375,7 +410,12 @@ export async function PUT(request: NextRequest) {
         updatedData.motherOf
       );
 
-      if (Object.values(newRelationships).some(Boolean)) {
+      // Note: [] is truthy, so check lengths explicitly
+      if (
+        newRelationships.partnerId ||
+        newRelationships.fatherOf?.length ||
+        newRelationships.motherOf?.length
+      ) {
         await prisma.requestDetails.create({
           data: {
             authId: authId,
@@ -400,64 +440,98 @@ export async function PUT(request: NextRequest) {
     }
 
     // Update Member (mirror applyHandleAddRelationship)
-    const sanitizedUpdateData = {
-      ...(updatedData.partnerId !== undefined && !currentMember.partnerId && { partnerId: updatedData.partnerId }),
-      ...(updatedData.fatherOf && {
-        fatherOf: { connect: updatedData.fatherOf.map(({ id }) => ({ id })) }
-      }),
-      ...(updatedData.motherOf && {
-        motherOf: { connect: updatedData.motherOf.map(({ id }) => ({ id })) }
-      })
-    };
-
-    // Use provided partnerId or fall back to existing partner
+    const isMale = currentMember.gender === 'Male';
+    const isNewPartner = !!updatedData.partnerId && !currentMember.partnerId;
+    const existingChildIds = (isMale ? currentMember.fatherOf : currentMember.motherOf).map(c => c.id);
+    const newChildrenForPartner = (isMale ? updatedData.fatherOf : updatedData.motherOf)?.map(c => c.id) || [];
+    const otherParentField = isMale ? 'motherId' : 'fatherId';
 
     // Run the member connect, children order updates, and partner reciprocal
     // update atomically so a failure partway through can't leave a child or
-    // partner relationship half-applied.
+    // partner relationship half-applied. The checks done above ran outside the
+    // transaction, so every write below is conditional and re-validates them.
     await prisma.$transaction(async (tx) => {
-      await tx.member.update({
-        where: { id: memberId },
-        data: sanitizedUpdateData,
-      });
+      if (isNewPartner) {
+        const memberRes = await tx.member.updateMany({
+          where: { id: memberId, authId: authId, partnerId: null },
+          data: { partnerId: updatedData.partnerId },
+        });
+        if (memberRes.count !== 1) {
+          throw new RelationshipConflictError("Member already has a partner");
+        }
+      }
+
+      // Connect children to this member only if they have no other parent in that role
+      const connectChildren = async (children: ChildRelation[] | undefined, field: 'fatherId' | 'motherId') => {
+        const ids = [...new Set((children || []).map(c => c.id))];
+        if (ids.length === 0) return;
+        const res = await tx.member.updateMany({
+          where: {
+            id: { in: ids },
+            authId: authId,
+            OR: [{ [field]: null }, { [field]: memberId }],
+          },
+          data: { [field]: memberId },
+        });
+        if (res.count !== ids.length) {
+          throw new RelationshipConflictError("Some children already have parents assigned");
+        }
+      };
+      await connectChildren(updatedData.fatherOf, 'fatherId');
+      await connectChildren(updatedData.motherOf, 'motherId');
 
       // Batch update children orders
-      const childrenUpdates: Promise<any>[] = [];
-
-      if (updatedData.fatherOf) {
-        childrenUpdates.push(...updatedData.fatherOf.map(child =>
-          tx.member.update({
-            where: { id: child.id },
-            data: { order: child.order }
-          })
-        ));
-      }
-
-      if (updatedData.motherOf) {
-        childrenUpdates.push(...updatedData.motherOf.map(child =>
-          tx.member.update({
-            where: { id: child.id },
-            data: { order: child.order }
-          })
-        ));
-      }
-
-      if (childrenUpdates.length > 0) {
-        await Promise.all(childrenUpdates);
+      const orderedChildren = [...(updatedData.fatherOf || []), ...(updatedData.motherOf || [])];
+      for (const child of orderedChildren) {
+        if (child.order === undefined) continue;
+        await tx.member.updateMany({
+          where: { id: child.id, authId: authId },
+          data: { order: child.order },
+        });
       }
 
       // Update partner relationships (with effective partner)
       if (effectivePartnerId) {
-        await tx.member.update({
-          where: { id: effectivePartnerId },
-          data: {
-            partnerId: memberId,
-            ...(currentMember.gender === 'Male'
-              ? { motherOf: { connect: [...(updatedData.fatherOf?.map(({ id }) => ({ id })) || []), ...(currentMember.fatherOf.map(({ id }) => ({ id })))] } }
-              : { fatherOf: { connect: [...(updatedData.motherOf?.map(({ id }) => ({ id })) || []), ...(currentMember.motherOf.map(({ id }) => ({ id })))] } }
-            )
-          }
+        const partnerRes = await tx.member.updateMany({
+          where: {
+            id: effectivePartnerId,
+            authId: authId,
+            OR: [{ partnerId: null }, { partnerId: memberId }],
+          },
+          data: { partnerId: memberId },
         });
+        if (partnerRes.count !== 1) {
+          throw new RelationshipConflictError("New partner already has a partner");
+        }
+
+        // New children, plus existing children when a new partner is being added,
+        // must not have a different other-parent.
+        const strictIds = [...new Set([
+          ...newChildrenForPartner,
+          ...(isNewPartner ? existingChildIds : []),
+        ])];
+        if (strictIds.length > 0) {
+          const res = await tx.member.updateMany({
+            where: {
+              id: { in: strictIds },
+              authId: authId,
+              OR: [{ [otherParentField]: null }, { [otherParentField]: effectivePartnerId }],
+            },
+            data: { [otherParentField]: effectivePartnerId },
+          });
+          if (res.count !== strictIds.length) {
+            throw new RelationshipConflictError("Some children already have parents assigned");
+          }
+        }
+
+        // Remaining existing children: fill in the partner only where that parent is unset
+        const lenientIds = existingChildIds.filter(id => !strictIds.includes(id));
+        if (lenientIds.length > 0) {
+          await tx.member.updateMany({
+            where: { id: { in: lenientIds }, authId: authId, [otherParentField]: null },
+            data: { [otherParentField]: effectivePartnerId },
+          });
+        }
       }
     }, {
       timeout: 20000, // 20 seconds timeout to handle database load
@@ -474,6 +548,10 @@ export async function PUT(request: NextRequest) {
 
   } catch (error: any) {
     console.error("Update error:", error);
+
+    if (error instanceof RelationshipConflictError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 409 });
+    }
 
     if (error.name === 'JsonWebTokenError') {
       return NextResponse.json({ error: "Invalid token" }, { status: 401 });

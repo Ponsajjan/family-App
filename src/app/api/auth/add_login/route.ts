@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateToken } from "@/utils/auth";
+import { generateToken, buildSignedAuthIds, setSessionCookies, tryVerifyToken, getSignedAuthIds } from "@/utils/auth";
 import prisma from "@/db/db";
 import dotenv from 'dotenv';
 dotenv.config();
@@ -61,10 +61,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (
-      (login.memberAuthId && existingAuthIds.includes(login.memberAuthId)) ||
-      (login.moderatorAuthId && existingAuthIds.includes(login.moderatorAuthId))
-    ) {
+    // An account only counts as "already added" if this device has actually
+    // proven it (signed into the session token) and still lists it.
+    const previousToken = request.cookies.get("token")?.value;
+    const previous = await tryVerifyToken(previousToken);
+    const alreadySigned = previous ? await getSignedAuthIds(previous) : [];
+    const isListed = (id: string | null) =>
+      !!id && existingAuthIds.includes(id) && alreadySigned.includes(id);
+
+    if (isListed(login.memberAuthId) || isListed(login.moderatorAuthId)) {
       return NextResponse.json(
         { success: false, error: `Login already exists (${mainMemberName})` },
         { status: 400 }
@@ -72,24 +77,27 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate token
+    const ids = await buildSignedAuthIds(previousToken, [login.memberAuthId]);
     const token = await generateToken({
       authId: login.id,
       memberId: login.mainMemberId,
       userType: "Member",
+      ids,
     });
 
     const userType = "Member";
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       message: "Login successful",
-      token,
       userType,
       authId: login.memberAuthId,
       familyId: login.id,
       mainMemberName,
       moderators: login.moderatorList,
     });
+    setSessionCookies(response.cookies, token, userType);
+    return response;
   } catch (error) {
     console.error("Error logging in:", error);
     return NextResponse.json(

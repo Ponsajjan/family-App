@@ -1,13 +1,15 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { resetTerms } from '@/store/slices/termsSlice';
+import { AUTH_ID_COOKIE_MAX_AGE, SELECTED_AUTH_ID_COOKIE_MAX_AGE } from '@/utils/cookieConfig';
 import { getCookie, deleteCookie, setCookie } from 'cookies-next';
 import { useRouter, usePathname } from 'next/navigation';
-import { updateToken } from '@/utils/auth';
-import { subscribeToPushNotifications } from '@/utils/notificationUtils';
+import { subscribeToPushNotifications, unsubscribeDeviceFromAllFamilies } from '@/utils/notificationUtils';
 
 interface AuthContextType {
-  storeLoginValues: (token: string, access: string, authId: string, oldAuthId?: string) => void;
+  storeLoginValues: (access: string, authId: string, oldAuthId?: string) => void;
   logout: () => void;
 }
 
@@ -17,24 +19,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isInitialized, setIsInitialized] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const dispatch = useDispatch();
+  const loggingOutRef = useRef(false);
 
   useEffect(() => {
-    // Initialize auth state on mount
-    const storedToken = getCookie('token') || null;
-
-    if (storedToken) {
-      updateToken(storedToken as string)
+    // Initialize auth state on mount. The session `token` cookie is httpOnly
+    // (not readable here), so ask the server to verify and, if close to
+    // expiry, renew it. `access` is the readable companion cookie that tells
+    // us a session is likely present.
+    if (getCookie('access')) {
+      fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
     }
     setIsInitialized(true);
 
   }, []);
 
-  const storeLoginValues = (newToken: string, newAccess: string, authId: string, oldAuthId?: string) => {
-    const maxAge = 180 * 24 * 60 * 60; // 180 days in seconds
-
-    // Set token and access cookies using setCookie
-    setCookie('token', newToken, { maxAge, path: '/' });
-    setCookie('access', newAccess, { maxAge, path: '/' });
+  const storeLoginValues = (newAccess: string, authId: string, oldAuthId?: string) => {
+    // The session `token` (httpOnly) and `access` cookies are set by the
+    // server on the login / switch response itself — nothing to store here.
 
     // Admin (always the super-admin env-password fallback here — see
     // src/app/login/actions.ts) isn't a family: it has no real Auth row, no
@@ -46,7 +48,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    // The `token` cookie above now carries this family's authId. If the
+    // The `token` cookie (set by the server) now carries this family's authId. If the
     // device already has notification permission granted (opted in for some
     // family previously — via the account switcher, the "add login" panel,
     // or logging a second family in from the normal login form all land
@@ -112,8 +114,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Update the cookie using setCookie
-    setCookie('authId', JSON.stringify(accounts), { maxAge, path: '/' });
-    setCookie('selectedAuthId', JSON.stringify(selectedAuthId), { maxAge, path: '/' });
+    setCookie('authId', JSON.stringify(accounts), { maxAge: AUTH_ID_COOKIE_MAX_AGE, path: '/' });
+    setCookie('selectedAuthId', JSON.stringify(selectedAuthId), { maxAge: SELECTED_AUTH_ID_COOKIE_MAX_AGE, path: '/' });
 
     if (pathname === '/login') {
       router.push('/terms');
@@ -124,9 +126,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
-    deleteCookie('token');
-    deleteCookie('access');
-    router.push('/login');
+    // Several failing requests can trigger logout at once (e.g. 401s).
+    if (loggingOutRef.current) return;
+    loggingOutRef.current = true;
+
+    void (async () => {
+      try {
+        // Stop push notifications for every family on this device before
+        // the token goes away (the unsubscribe route needs it). Bounded and
+        // never throws, so it can't block or fail the logout.
+        await unsubscribeDeviceFromAllFamilies();
+      } finally {
+        // The session cookie is httpOnly, so only the server can clear it.
+        await fetch('/api/logout', { method: 'GET', credentials: 'same-origin' }).catch(() => {});
+        deleteCookie('access');
+        dispatch(resetTerms());
+        router.push('/login');
+        loggingOutRef.current = false;
+      }
+    })();
   };
 
   // const isAuthenticated = Boolean(getCookie('token'));

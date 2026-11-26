@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateToken, verifyToken } from "@/utils/auth";
+import { generateToken, verifyToken, buildSignedAuthIds, setSessionCookies } from "@/utils/auth";
 import prisma from "@/db/db";
 
 export async function POST(request: NextRequest) {
@@ -40,19 +40,26 @@ export async function POST(request: NextRequest) {
         }
 
         // Generate token for member
+        // Leaving moderator mode drops the moderator account from the signed
+        // list, so getting back in requires the moderator password again.
+        const ids = (await buildSignedAuthIds(token, [login.memberAuthId]))
+            .filter(id => id !== login.moderatorAuthId);
         const newtoken = await generateToken({
             authId: login.id,
             memberId: login.mainMemberId,
             userType: "Member",
+            ids,
         });
 
-        return NextResponse.json({
+        const response = NextResponse.json({
+            success: true,
             message: "Logout from moderator successful",
-            newtoken,
             userType: "Member",
             authId: login.memberAuthId,
             oldAuthId: login.moderatorAuthId
         }, { status: 200 });
+        setSessionCookies(response.cookies, newtoken, "Member");
+        return response;
 
     } catch (error) {
         console.error("Error logging out from moderator:", error);

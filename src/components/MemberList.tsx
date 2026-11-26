@@ -10,6 +10,7 @@ import { useDebounce } from '@/utils/debounce';
 import Container from './Container';
 import { useAuth } from '@/contexts/AuthContext';
 import { appFetch } from "@/utils/appFetch";
+import HighlightText from '@/components/HighlightText';
 
 interface EachMember {
   id: number;
@@ -231,7 +232,10 @@ export default function MemberList({
         if (params.page === 1) {
           setMembers(data);
         } else {
-          setMembers((prev) => [...new Set([...prev, ...data])]);
+          setMembers((prev) => {
+            const seen = new Set(prev.map((m) => m.id));
+            return [...prev, ...data.filter((m: { id: number }) => !seen.has(m.id))];
+          });
         }
         const totalPages = Math.ceil(totalCount / params.limit);
         setHasMore(params.page < totalPages);
@@ -312,18 +316,13 @@ export default function MemberList({
     setSelectedValue(item, id, select, verified, gender);
   };
 
-  const highlightSearchText = (text: string, searchText: string): string => {
-    if (!searchText) return text;
-    const regex = new RegExp(`(${searchText})`, 'gi');
-    return text.replace(regex, '<span class="bg-accent_color text-accent_contrast">$1</span>');
-  };
-
   const renderNoMembersMessage = () => {
     if (members.length === 0 && searchInput.length > 0) {
       return <p className="text-center pt-10 pb-4 px-2">No member found for &#39;{params.search}&#39;</p>;
     }
     switch (forType) {
-      case (ForType.SelectMember || ForType.EditMember):
+      case ForType.SelectMember:
+      case ForType.EditMember:
         return <p className="text-center pt-10 pb-4 px-2">No Member Available</p>;
       case ForType.SelectChildren:
         return <p className="text-center pt-10 pb-4 px-2">No family descendant with parents unassigned</p>;
@@ -449,12 +448,9 @@ export default function MemberList({
                             {member.gender === 'Male' && <Male aria-hidden="true" />}
                             {member.gender === 'Female' && <Female aria-hidden="true" />}
                           </div>
-                          <div
-                            className="font-medium"
-                            dangerouslySetInnerHTML={{
-                              __html: highlightSearchText(member.name, params.search),
-                            }}
-                          />
+                          <div className="font-medium">
+                            <HighlightText text={member.name} search={params.search} />
+                          </div>
                         </div>
                         <div className="flex text-xs md:text-sm opacity-65 flex-wrap">
                           {member.id == mainMemberID ?

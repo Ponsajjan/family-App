@@ -23,7 +23,7 @@ export default function FamilyTreePage() {
   // const [showExportMenu, setShowExportMenu] = useState(false);
   // const treeRef = useRef<HTMLDivElement>(null);
   const { chooseAccountPopup, switchingAccount } = useSelector((state: RootState) => state.terms);
-  const token = getCookie('token');
+  const token = getCookie('access'); // session token is httpOnly; 'access' is its readable companion
   const url = '/api/tree';
   const { data: swrResult, error, isLoading, mutate } = useSWR(token ? url : null);
 

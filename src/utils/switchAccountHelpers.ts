@@ -1,4 +1,22 @@
 import prisma from "@/db/db";
+import { cookies } from "next/headers";
+import { getSignedAuthIds, tryVerifyToken } from "@/utils/auth";
+
+/**
+ * Reads and verifies the session token from the request cookie and returns
+ * the verified payload plus the family account strings it has proven.
+ * Returns null outside a request scope or for a missing/invalid token.
+ */
+async function getVerifiedSessionAccounts(): Promise<{ decoded: any; signed: Set<string> } | null> {
+    try {
+        const cookieStore = await cookies();
+        const decoded = await tryVerifyToken(cookieStore.get("token")?.value);
+        if (!decoded) return null;
+        return { decoded, signed: new Set(await getSignedAuthIds(decoded)) };
+    } catch {
+        return null;
+    }
+}
 
 /**
  * Resolves all numeric Auth IDs that a user has access to,
@@ -12,7 +30,13 @@ export async function getAllAuthIds(authId: number, userType: string, selectedAu
     allAuthIds: number[];
     updatedAt: Record<string, number>
 }> {
-    if (userType === 'Admin' && (!selectedAuthId || selectedAuthId === '[]')) {
+    // The selectedAuthId cookie is client-controlled, so it is only a
+    // *selection*: it is intersected below with the signed list of accounts
+    // this device has proven (carried in the verified session token).
+    const session = await getVerifiedSessionAccounts();
+    const isAdmin = userType === 'Admin' && session?.decoded?.userType === 'Admin';
+
+    if (isAdmin && (!selectedAuthId || selectedAuthId === '[]')) {
         const allAuths = await prisma.auth.findMany({
             select: { id: true, updatedAt: true, memberAuthId: true, moderatorAuthId: true }
         });
@@ -35,6 +59,14 @@ export async function getAllAuthIds(authId: number, userType: string, selectedAu
         } catch (e) {
             loginAuthIds = [selectedAuthId];
         }
+    }
+    loginAuthIds = loginAuthIds.filter((id): id is string => typeof id === 'string' && !!id);
+    if (!isAdmin) {
+        // Drop anything the device hasn't proven. Sessions from before the
+        // signed list existed (or with no valid token) degrade to just the
+        // token's own family via the fallback below.
+        const signed = session?.signed ?? new Set<string>();
+        loginAuthIds = loginAuthIds.filter(id => signed.has(id));
     }
 
     const updatedAt: Record<any, number> = {};

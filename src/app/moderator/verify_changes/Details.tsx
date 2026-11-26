@@ -5,7 +5,7 @@ import { useToast } from '@/components/Toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { Approved, CloseIcon, NavIconVerified, Rejected, Warning } from '@/utils/Icons';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { appFetch } from "@/utils/appFetch";
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
@@ -34,17 +34,26 @@ const ChangeRequestView = ({
   const dispatch = useDispatch();
   const { anyOtherAccountHasIssues } = useSelector((state: RootState) => state.terms);
 
-  // Process request removal and move to next
-  const processRequestRemoval = () => {
-    const updatedRequests = showDetailsFor.filter(
-      (_: any, index: number) => index !== currentDetailIndex
-    );
+  // Latest props/state, read by the delayed removal so it never acts on values
+  // captured at click time.
+  const latestRef = useRef({ showDetailsFor, currentDetailIndex, changeList, anyOtherAccountHasIssues });
+  useEffect(() => {
+    latestRef.current = { showDetailsFor, currentDetailIndex, changeList, anyOtherAccountHasIssues };
+  });
+
+  const removalTimerRef = useRef<number | null>(null);
+  const [removalPending, setRemovalPending] = useState(false);
+
+  // Remove the handled request (by id) and move to the next one
+  const processRequestRemoval = (requestId: number, forMemberId: number) => {
+    const { showDetailsFor, currentDetailIndex, changeList, anyOtherAccountHasIssues } = latestRef.current;
+    const updatedRequests = (showDetailsFor || []).filter((req: any) => req.id !== requestId);
 
     setShowDetailsFor(updatedRequests);
 
     // If no more requests, clean up
     if (updatedRequests.length === 0) {
-      const updatedChangeList = changeList.filter((item: any) => item.id !== memberId);
+      const updatedChangeList = changeList.filter((item: any) => item.id !== forMemberId);
       setChangeList(updatedChangeList);
       if (updatedChangeList.length === 0) {
         dispatch(updateAccountIssues({
@@ -59,6 +68,29 @@ const ChangeRequestView = ({
       setCurrentDetailIndex(updatedRequests.length - 1);
     }
   };
+
+  // Show the approved/rejected status briefly, then remove the request.
+  // Actions and Next/Prev stay disabled until the removal has run.
+  const scheduleRequestRemoval = (requestId: number) => {
+    const forMemberId = memberId;
+    if (removalTimerRef.current !== null) clearTimeout(removalTimerRef.current);
+    setRemovalPending(true);
+    removalTimerRef.current = window.setTimeout(() => {
+      removalTimerRef.current = null;
+      processRequestRemoval(requestId, forMemberId);
+      setRemovalPending(false);
+      setDisableButton(false);
+    }, 2000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (removalTimerRef.current !== null) {
+        clearTimeout(removalTimerRef.current);
+        removalTimerRef.current = null;
+      }
+    };
+  }, []);
 
 
   const [loading, setLoading] = useState(false);
@@ -109,14 +141,17 @@ const ChangeRequestView = ({
   };
 
   const handleApproveChanges = async () => {
+    if (removalPending) return;
+    let removalScheduled = false;
     try {
       setDisableButton(true);
 
-      if (!data?.submitData || !showDetailsFor[currentDetailIndex]?.id) {
+      const requestId = showDetailsFor[currentDetailIndex]?.id;
+      if (!data?.submitData || !requestId) {
         throw new Error("Invalid request data");
       }
 
-      const response = await appFetch(`/api/moderator/verifyChange/${showDetailsFor[currentDetailIndex].id}`, {
+      const response = await appFetch(`/api/moderator/verifyChange/${requestId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -149,22 +184,31 @@ const ChangeRequestView = ({
       setActionError(null);
       toast?.show(result.message || "Change verification approved", "success", 5000);
       setRequestStatus('approved');
-      setTimeout(processRequestRemoval, 2000);
+      scheduleRequestRemoval(requestId);
+      removalScheduled = true;
       mutate('/api/moderator', undefined, { revalidate: true });
 
     } catch (error: any) {
       console.error("error", error);
       toast?.show(error.message || "Error handling verification", "error", 5000);
     } finally {
-      setDisableButton(false);
+      // On success the buttons stay disabled until the scheduled removal runs.
+      if (!removalScheduled) setDisableButton(false);
     }
   };
 
   const handleRejectChanges = async () => {
+    if (removalPending) return;
+    let removalScheduled = false;
     try {
       setDisableButton(true);
 
-      const response = await appFetch(`/api/moderator/verifyChange/${showDetailsFor[currentDetailIndex].id}`, {
+      const requestId = showDetailsFor[currentDetailIndex]?.id;
+      if (!requestId) {
+        throw new Error("Invalid request data");
+      }
+
+      const response = await appFetch(`/api/moderator/verifyChange/${requestId}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json'
@@ -196,13 +240,15 @@ const ChangeRequestView = ({
       mutate('/api/moderator', undefined, { revalidate: true });
 
       // Show status for 2 second before removing
-      setTimeout(processRequestRemoval, 2000);
+      scheduleRequestRemoval(requestId);
+      removalScheduled = true;
 
     } catch (error: any) {
       console.error("error", error);
       toast?.show(error.message || "Error handling verification", "error", 5000);
     } finally {
-      setDisableButton(false);
+      // On success the buttons stay disabled until the scheduled removal runs.
+      if (!removalScheduled) setDisableButton(false);
     }
   };
 
@@ -224,8 +270,8 @@ const ChangeRequestView = ({
           {showDetailsFor?.length > 1 && (
             <div className='flex mr-10'>
               <button
-                disabled={loading || disableButton || currentDetailIndex === 0}
-                className={`block cursor-pointer bg-field_color text-center mx-2 border border-border_color rounded-md min-w-6 min-h-6 ${currentDetailIndex === 0 || loading || disableButton
+                disabled={loading || disableButton || removalPending || currentDetailIndex === 0}
+                className={`block cursor-pointer bg-field_color text-center mx-2 border border-border_color rounded-md min-w-6 min-h-6 ${currentDetailIndex === 0 || loading || disableButton || removalPending
                   ? 'opacity-50 cursor-not-allowed'
                   : ''
                   }`}
@@ -235,8 +281,8 @@ const ChangeRequestView = ({
               <span>{currentDetailIndex + 1}/{showDetailsFor.length}</span>
 
               <button
-                disabled={loading || disableButton || currentDetailIndex === showDetailsFor.length - 1}
-                className={`block cursor-pointer bg-field_color text-center mx-2 border border-border_color rounded-md min-w-6 min-h-6 ${currentDetailIndex === showDetailsFor.length - 1 || loading || disableButton
+                disabled={loading || disableButton || removalPending || currentDetailIndex === showDetailsFor.length - 1}
+                className={`block cursor-pointer bg-field_color text-center mx-2 border border-border_color rounded-md min-w-6 min-h-6 ${currentDetailIndex === showDetailsFor.length - 1 || loading || disableButton || removalPending
                   ? 'opacity-50 cursor-not-allowed'
                   : ''
                   }`}
@@ -264,7 +310,7 @@ const ChangeRequestView = ({
           <div className='px-4 py-6 flex flex-col gap-2'>
             {data?.newChange === false ? (
               <HoldButton
-                disabled={disableButton || requestStatus !== 'pending'}
+                disabled={disableButton || removalPending || requestStatus !== 'pending'}
                 buttonText='Discard change'
                 onClick={handleRejectChanges}
                 holdDuration={2000}
@@ -272,12 +318,12 @@ const ChangeRequestView = ({
             ) : (
               <>
                 <HoldButton
-                  disabled={disableButton || requestStatus !== 'pending'}
+                  disabled={disableButton || removalPending || requestStatus !== 'pending'}
                   buttonText='Approve changes'
                   onClick={handleApproveChanges}
                 />
                 <HoldButton
-                  disabled={disableButton || requestStatus !== 'pending'}
+                  disabled={disableButton || removalPending || requestStatus !== 'pending'}
                   type='outline'
                   buttonText='Reject changes'
                   onClick={handleRejectChanges}

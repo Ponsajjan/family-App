@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/db";
-import { verifyToken } from "@/utils/auth";
+import { verifyToken, getSignedAuthIds } from "@/utils/auth";
 import { serialize } from 'cookie';
+import { AUTH_ID_COOKIE_MAX_AGE, SELECTED_AUTH_ID_COOKIE_MAX_AGE } from '@/utils/cookieConfig';
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
@@ -67,6 +68,13 @@ export async function GET(request: NextRequest) {
         allAuthIds = [currentAuthId];
       }
     }
+
+    // The authId cookie is client-controlled: only keep accounts this device
+    // has actually proven (signed into the session token). Otherwise anyone
+    // could list another family's id here and receive its names/contacts.
+    if (!Array.isArray(allAuthIds)) allAuthIds = [];
+    const signedAuthIds = await getSignedAuthIds(decoded);
+    allAuthIds = allAuthIds.filter(id => typeof id === 'string' && signedAuthIds.includes(id));
 
     // Add current authId if not already in the list
     if (!allAuthIds.includes(currentAuthId)) {
@@ -226,7 +234,7 @@ export async function GET(request: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       path: '/',
-      maxAge: 180 * 24 * 60 * 60 // 180 days in seconds
+      maxAge: AUTH_ID_COOKIE_MAX_AGE
     });
 
     // Update selectedAuthId cookie — currentAuthId is always included
@@ -235,7 +243,7 @@ export async function GET(request: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       path: '/',
-      maxAge: 90 * 24 * 60 * 60 // 90 days in seconds
+      maxAge: SELECTED_AUTH_ID_COOKIE_MAX_AGE
     });
 
     response.headers.append('Set-Cookie', authIdCookie);

@@ -126,6 +126,32 @@ export const unsubscribeFamilyFromPushNotifications = async (familyAuthId: strin
     }
 };
 
+// Logout: removes this device's server-side subscription rows for every
+// family on the device (the active one plus everything in the `authId`
+// account-list cookie), so a logged-out device stops receiving pushes. Must
+// run while the session token is still valid. Never throws and is bounded by
+// `timeoutMs`, so it can't block or fail a logout. Uses the existing
+// registration only (no register()/ready wait) to stay fast.
+export const unsubscribeDeviceFromAllFamilies = async (timeoutMs = 3000): Promise<void> => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+
+    const work = (async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const subscription = await registration?.pushManager?.getSubscription();
+        if (!subscription) return;
+
+        await appFetch("/api/notifications/unsubscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ endpoint: subscription.endpoint, allFamilies: true }),
+        });
+    })().catch(error => {
+        console.error("[push] Failed to unsubscribe device on logout:", error);
+    });
+
+    await Promise.race([work, new Promise<void>(resolve => setTimeout(resolve, timeoutMs))]);
+};
+
 export type PushNotificationStatus = "subscribed" | "unsubscribed" | "denied" | "unsupported";
 
 // Reports whether this device is currently subscribed for the *currently
