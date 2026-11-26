@@ -32,6 +32,7 @@ const isToday = (date: Date) => {
 interface CalendarMonthlyEvent {
   id: string;
   name: string;
+  nickname?: string | null;
   date: Date;
   type: 'birthday' | 'deathday';
   hasDate: boolean;

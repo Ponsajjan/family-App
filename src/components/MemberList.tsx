@@ -59,7 +59,7 @@ interface MemberListProps {
   forType: 'selectMember' | 'selectChildren' | 'selectPartner' | 'editRelationship' | 'editMember';
   gender?: 'Male' | 'Female' | null;
   excludeId?: number[] | null;
-  setSelectedValue: (item: string, id: number, select: string, verified: boolean, gender?: 'Male' | 'Female') => void;
+  setSelectedValue: (item: string, id: number, select: string, verified: boolean, gender?: 'Male' | 'Female', nickname?: string | null) => void;
   openList: any;
   getSelectedValues: any;
   multiselect: boolean;
@@ -313,8 +313,8 @@ export default function MemberList({
     checkMemberListVersion();
   }, [params.search, params.type, params.gender, params.descendant, params.showCousin, JSON.stringify(params.excludeId)]);
 
-  const handleSelectedValue = (item: string, id: number, select: string, verified: boolean, gender?: 'Male' | 'Female') => {
-    setSelectedValue(item, id, select, verified, gender);
+  const handleSelectedValue = (item: string, id: number, select: string, verified: boolean, gender?: 'Male' | 'Female', nickname?: string | null) => {
+    setSelectedValue(item, id, select, verified, gender, nickname);
   };
 
   const renderNoMembersMessage = () => {
@@ -433,8 +433,8 @@ export default function MemberList({
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => handleSelectedValue(member.name, member.id, forType, member.verified, member.gender as 'Male' | 'Female')}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectedValue(member.name, member.id, forType, member.verified, member.gender as 'Male' | 'Female'); } }}
+                      onClick={() => handleSelectedValue(member.name, member.id, forType, member.verified, member.gender as 'Male' | 'Female', member.nickname)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectedValue(member.name, member.id, forType, member.verified, member.gender as 'Male' | 'Female', member.nickname); } }}
                       aria-label={`Select ${member.name}`}
                       className="cursor-pointer px-3 py-2 flex items-center border border-l-4 border-border_color bg-field_color rounded text-text_color"
                     >

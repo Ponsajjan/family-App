@@ -3,6 +3,7 @@ import prisma from "@/db/db";
 export interface CalendarMonthlyEvent {
     id: number;
     name: string;
+    nickname?: string | null;
     day: number;
     date: string;
     type: 'birthday' | 'deathday';
@@ -24,6 +25,7 @@ export async function fetchCalendarData(month: number, year: number, allAuthIds:
         select: {
             id: true,
             name: true,
+            nickname: true,
             birthDate: true,
             birthMonth: true,
             birthYear: true,
@@ -74,6 +76,7 @@ export async function fetchCalendarData(month: number, year: number, allAuthIds:
             const event: CalendarMonthlyEvent = {
                 id: member.id,
                 name: member.name,
+                nickname: member.nickname,
                 day,
                 date: makeDate(member.birthYear, month, day),
                 type: 'birthday',
@@ -95,6 +98,7 @@ export async function fetchCalendarData(month: number, year: number, allAuthIds:
             const event: CalendarMonthlyEvent = {
                 id: member.id,
                 name: member.name,
+                nickname: member.nickname,
                 day,
                 date: makeDate(member.deathYear, month, day),
                 type: 'deathday',

@@ -58,6 +58,7 @@ function RelationshipLimitationsNotice() {
 interface SelectedPerson {
   id: number;
   name: string;
+  nickname?: string | null;
   gender: 'Male' | 'Female';
 }
 
@@ -104,7 +105,10 @@ function PersonPickerCard({
         {person ? (
           <div className="flex items-center gap-2 font-medium">
             <GenderIcon gender={person.gender} />
-            <span>{person.name}</span>
+            <span>
+              {person.name}
+              {person.nickname && <span className="font-normal opacity-75"> ({person.nickname})</span>}
+            </span>
           </div>
         ) : (
           <p className="opacity-65">Select a person</p>
@@ -144,14 +148,14 @@ export default function RelationshipPage() {
     setListOpenCount((count) => count + 1);
   };
 
-  const handleSelectedValue = (name: string, id: number, _select: string, _verified: boolean, gender?: 'Male' | 'Female') => {
+  const handleSelectedValue = (name: string, id: number, _select: string, _verified: boolean, gender?: 'Male' | 'Female', nickname?: string | null) => {
     const other = showListFor === 'A' ? selectedB : selectedA;
     if (other && other.id === id) {
       toast?.show('This person is already selected', 'error', 4000);
       return;
     }
 
-    const person: SelectedPerson = { id, name, gender: gender ?? 'Male' };
+    const person: SelectedPerson = { id, name, nickname, gender: gender ?? 'Male' };
     if (showListFor === 'A') {
       setSelectedA(person);
     } else {

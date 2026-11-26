@@ -70,7 +70,7 @@ export async function fetchFamilyTreeData(
                     },
                     partner: {
                         where: { verified: true },
-                        select: { id: true, name: true, gender: true }
+                        select: { id: true, name: true, nickname: true, gender: true }
                     },
                 }
             });
@@ -109,8 +109,8 @@ export async function fetchFamilyTreeData(
 
                     // Current generation data
                     const currentGen = [
-                        { id: member.id, name: member.name, gender: member.gender },
-                        ...(member.partner ? [{ id: member.partner.id, name: member.partner.name, gender: member.partner.gender }] : []),
+                        { id: member.id, name: member.name, ...(member.nickname && { nickname: member.nickname }), gender: member.gender },
+                        ...(member.partner ? [{ id: member.partner.id, name: member.partner.name, ...(member.partner.nickname && { nickname: member.partner.nickname }), gender: member.partner.gender }] : []),
                     ];
 
                     return {

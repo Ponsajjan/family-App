@@ -69,7 +69,10 @@ const TreeNode = ({
             >
               {data.gender === "Male" && <Male />}
               {data.gender === "Female" && <Female />}
-              <span className="font-medium capitalize">{data.name}</span>
+              <span className="font-medium capitalize">
+                {data.name}
+                {data.nickname && <span className="font-normal normal-case opacity-75"> ({data.nickname})</span>}
+              </span>
             </div>
           </div>
         ))}

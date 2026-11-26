@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 interface CalendarMonthlyEvent {
   id: string;
   name: string;
+  nickname?: string | null;
   date: Date;
   type: 'birthday' | 'deathday';
   hasDate: boolean;
@@ -93,7 +94,10 @@ export default function CalendarMonthlyData({ eventDatesValue, month, year, toda
                   )}
                   <div className='w-full flex justify-between items-center'>
                     <div>
-                      <div className='font-medium capitalize leading-5'>{item.name}</div>
+                      <div className='font-medium capitalize leading-5'>
+                        {item.name}
+                        {item.nickname && <span className='font-normal normal-case opacity-75'> ({item.nickname})</span>}
+                      </div>
                       <div className='text-xs font-light capitalize flex items-end gap-2'>
                         <span className="leading-3">
                           {item.type === 'birthday' ? 'Born At: ' : 'Died At: '}
