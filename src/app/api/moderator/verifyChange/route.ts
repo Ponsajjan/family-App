@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
         select: {
           id: true,
           name: true,
+          nickname: true,
           gender: true,
           verified: true,
           father: { select: { name: true } },

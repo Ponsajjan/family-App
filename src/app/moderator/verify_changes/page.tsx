@@ -154,7 +154,10 @@ export default function NewMembers() {
                           <div className="flex flex-wrap gap-2">
                             {member.gender === "Male" && <Male />}
                             {member.gender === "Female" && <Female />}
-                            <div className='font-medium'>{member.name}</div>
+                            <div className='font-medium'>
+                              {member.name}
+                              {member.nickname && <span className="font-normal opacity-75"> ({member.nickname})</span>}
+                            </div>
                           </div>
                           <div className="flex text-xs md:text-sm opacity-65 flex-wrap">
                             {member.id === mainMemberId ? (
