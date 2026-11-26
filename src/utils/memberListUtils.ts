@@ -1,9 +1,10 @@
 import prisma from "@/db/db";
-import { fetchPrioritizedMembers } from "./searchUtils";
+import { fetchPrioritizedMembers, memberSearchContains } from "./searchUtils";
 
 interface Member {
     id: number;
     name: string;
+    nickname?: string | null;
     gender: string;
     verified?: boolean | null;
     birthYear?: number | null;
@@ -76,6 +77,7 @@ export async function fetchMemberListData(
             select = {
                 id: true,
                 name: true,
+                nickname: true,
                 gender: true,
                 father: { select: { name: true } },
                 mother: { select: { name: true } },
@@ -94,6 +96,7 @@ export async function fetchMemberListData(
             select = {
                 id: true,
                 name: true,
+                nickname: true,
                 gender: true,
                 birthYear: true,
                 father: { select: { name: true } },
@@ -112,6 +115,7 @@ export async function fetchMemberListData(
             select = {
                 id: true,
                 name: true,
+                nickname: true,
                 gender: true,
                 verified: true,
                 birthYear: true,
@@ -131,6 +135,7 @@ export async function fetchMemberListData(
             select = {
                 id: true,
                 name: true,
+                nickname: true,
                 gender: true,
                 birthYear: true,
                 father: { select: { name: true } },
@@ -152,15 +157,9 @@ export async function fetchMemberListData(
     }
 
     // Total count with the same filters
-    const countWhere: any = {
-        ...(filterWhere ?? baseWhere),
-        ...(searchQuery && {
-            name: {
-                contains: searchQuery,
-                mode: "insensitive",
-            },
-        }),
-    };
+    const countWhere: any = searchQuery
+        ? { AND: [filterWhere ?? baseWhere, memberSearchContains(searchQuery)] }
+        : (filterWhere ?? baseWhere);
 
     const totalCount = await prisma.member.count({ where: countWhere });
 

@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
       deathMonth: (deceased && formData.deathMonth) ? formatTwoDigits(formData.deathMonth) : null,
       deathYear: (deceased && formData.deathYear) ? parseInt(formData.deathYear, 10) : null,
       phoneNumber: formData.phoneNumber || null,
+      nickname: formData.nickname || null,
       occupation: formData.occupation || null,
       education: formData.education || null,
       birthPlace: formData.birthPlace || null,

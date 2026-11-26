@@ -30,6 +30,26 @@ export function prioritizeSearchResults<T>(
     });
 }
 
+/** Matches members whose name or nickname contains `searchQuery` (case-insensitive). */
+export function memberSearchContains(searchQuery: string) {
+    return {
+        OR: [
+            { name: { contains: searchQuery, mode: "insensitive" as const } },
+            { nickname: { contains: searchQuery, mode: "insensitive" as const } },
+        ],
+    };
+}
+
+/** Matches members whose name or nickname starts with `searchQuery` (case-insensitive). */
+export function memberSearchStartsWith(searchQuery: string) {
+    return {
+        OR: [
+            { name: { startsWith: searchQuery, mode: "insensitive" as const } },
+            { nickname: { startsWith: searchQuery, mode: "insensitive" as const } },
+        ],
+    };
+}
+
 /**
  * Fetches one page of `Member` rows, prioritizing names that start with
  * `searchQuery` ahead of names that merely contain it. The two groups are
@@ -42,6 +62,7 @@ export function prioritizeSearchResults<T>(
  *
  * `where` must not itself constrain `name` — this function applies the search
  * filter (when `searchQuery` is set) to build the two priority groups.
+ * A member matches when either their name or their nickname matches.
  */
 export async function fetchPrioritizedMembers<T = any>(
     where: any,
@@ -56,11 +77,14 @@ export async function fetchPrioritizedMembers<T = any>(
         return result as unknown as T[];
     }
 
-    const startsWhere = { ...where, name: { startsWith: searchQuery, mode: "insensitive" } };
+    // Combined with AND so the search never overwrites an OR/NOT already in `where`
+    const startsWhere = { AND: [where, memberSearchStartsWith(searchQuery)] };
     const containsOnlyWhere = {
-        ...where,
-        name: { contains: searchQuery, mode: "insensitive" },
-        NOT: { name: { startsWith: searchQuery, mode: "insensitive" } },
+        AND: [
+            where,
+            memberSearchContains(searchQuery),
+            { NOT: memberSearchStartsWith(searchQuery) },
+        ],
     };
 
     const startsCount = await prisma.member.count({ where: startsWhere });

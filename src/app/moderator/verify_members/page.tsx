@@ -263,6 +263,7 @@ export default function VerifyMember() {
                             {member.gender === "Female" && <Female />}
                             <div className="font-medium">
                               <HighlightText text={member.name} search={params.search} />
+                              {member.nickname && <span className="font-normal opacity-75"> (<HighlightText text={member.nickname} search={params.search} />)</span>}
                             </div>
                           </div>
                           <div className="flex text-xs md:text-sm opacity-65 flex-wrap">

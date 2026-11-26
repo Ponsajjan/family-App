@@ -137,6 +137,7 @@ export default function EditMemberDetails() {
         deathMonth: deceased ? formData.death_month || null : null,
         deathYear: deceased ? formData.death_year || null : null,
         phoneNumber: formData.phone_number?.trim(),
+        nickname: formData.nickname?.trim(),
         occupation: formData.occupation?.trim(),
         education: formData.education?.trim(),
         birthPlace: formData.birthPlace?.trim(),

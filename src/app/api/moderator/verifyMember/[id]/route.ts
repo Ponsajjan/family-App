@@ -42,6 +42,7 @@ interface MemberResponse {
     address?: string;
   };
   personalInformation?: {
+    nickname?: string;
     birthPlace?: string;
     occupation?: string;
     education?: string;
@@ -91,6 +92,7 @@ export async function GET(request: NextRequest) {
           district: true,
           state: true,
           country: true,
+          nickname: true,
           occupation: true,
           education: true,
           birthDate: true,
@@ -221,7 +223,8 @@ function buildContactInfo(member: any) {
 }
 
 function buildPersonalInfo(member: any) {
-  return member.occupation || member.education || member.birthPlace ? {
+  return member.nickname || member.occupation || member.education || member.birthPlace ? {
+    ...(member.nickname && { nickname: member.nickname }),
     ...(member.birthPlace && { birthPlace: member.birthPlace }),
     ...(member.occupation && { occupation: member.occupation }),
     ...(member.education && { education: member.education })

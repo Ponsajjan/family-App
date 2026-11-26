@@ -23,6 +23,7 @@ export async function handleEditMemberCase(member: any, changeData: any) {
     deathMonth: member.deathMonth?.toString().padStart(2, '0') ?? null,
     deathYear: member.deathYear?.toString() ?? null,
     phoneNumber: member.phoneNumber || null,
+    nickname: member.nickname || null,
     occupation: member.occupation || null,
     education: member.education || null,
     birthPlace: member.birthPlace || null,

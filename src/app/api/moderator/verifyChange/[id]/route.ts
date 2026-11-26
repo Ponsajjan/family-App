@@ -97,6 +97,7 @@ export async function GET(request: NextRequest) {
         district: true,
         state: true,
         country: true,
+        nickname: true,
         occupation: true,
         education: true,
         birthDate: true,

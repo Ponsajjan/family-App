@@ -75,6 +75,16 @@ function AddMemberForm({ formData, handleInputChange, handleDateBlur, handleForm
                 onChange={handleInputChange}
                 error={errors.name}
             />
+            <div className="mt-3">
+                <Input
+                    showOptional={true}
+                    name="nickname"
+                    label="Nickname"
+                    maxLength={50}
+                    value={formData.nickname || ''}
+                    onChange={handleInputChange}
+                />
+            </div>
             <div className="py-4">
                 <fieldset className='flex flex-wrap gap-4'>
                     <legend className="text-sm font-medium contents">Gender:</legend>

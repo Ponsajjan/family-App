@@ -103,6 +103,15 @@ function EditMemberForm({
 
                 {formData.verified && <p className='mt-2'><span className='inline-block align-bottom pr-1'><Info /></span>This member is already verified. so updated will require <b>moderator approval</b> before they take effect.</p>}
             </div>
+            <div className="mt-3">
+                <Input
+                    label="Nickname"
+                    name="nickname"
+                    maxLength={50}
+                    value={formData.nickname || ''}
+                    onChange={handleInputChange}
+                />
+            </div>
             <div className="py-4">
                 <fieldset className='flex flex-wrap gap-4'>
                     <legend className="text-sm font-medium contents">Gender:</legend>

@@ -12,6 +12,7 @@ export interface EditMemberFormValueTypes {
     death_month: string | null;
     death_year: string | null;
     phone_number: string | null;
+    nickname: string;
     occupation: string;
     education: string;
     birthPlace: string;
@@ -50,6 +51,7 @@ export const EditMemberDefaultFormValue: EditMemberFormValueTypes = {
     death_month: null,
     death_year: null,
     phone_number: null,
+    nickname: '',
     occupation: '',
     education: '',
     birthPlace: '',

@@ -80,6 +80,7 @@ export default function AddMemberDetails() {
         deathMonth: deceased && formData.death_month ? parseInt(formData.death_month, 10) : null,
         deathYear: deceased && formData.death_year ? parseInt(formData.death_year, 10) : null,
         phoneNumber: formData.phone_number?.trim(),
+        nickname: formData.nickname?.trim(),
         occupation: formData.occupation?.trim(),
         education: formData.education?.trim(),
         birthPlace: formData.birthPlace?.trim(),

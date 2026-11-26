@@ -33,6 +33,7 @@ export interface MemberResponse {
     country?: string;
   };
   personalInformation?: {
+    nickname?: string;
     birthPlace?: string;
     occupation?: string;
     education?: string;
@@ -64,6 +65,7 @@ export async function fetchMemberData(id: number, loginAuthIdsCount: number, all
       state: true,
       district: true,
       country: true,
+      nickname: true,
       occupation: true,
       education: true,
       additionalInfo: true,
@@ -179,7 +181,8 @@ function buildContactInfo(member: any) {
 }
 
 function buildPersonalInfo(member: any) {
-  return member.occupation || member.education || member.birthPlace ? {
+  return member.nickname || member.occupation || member.education || member.birthPlace ? {
+    ...(member.nickname && { nickname: member.nickname }),
     ...(member.birthPlace && { birthPlace: member.birthPlace }),
     ...(member.occupation && { occupation: member.occupation }),
     ...(member.education && { education: member.education })

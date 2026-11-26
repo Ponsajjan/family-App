@@ -1,5 +1,5 @@
 import prisma from "@/db/db";
-import { fetchPrioritizedMembers } from "./searchUtils";
+import { fetchPrioritizedMembers, memberSearchContains } from "./searchUtils";
 
 export async function fetchRelativesData(
     allAuthIds: number[],
@@ -72,6 +72,7 @@ export async function fetchRelativesData(
     const select = {
         id: true,
         name: true,
+        nickname: true,
         gender: true,
         phoneNumber: true,
         father: { select: { name: true } },
@@ -80,10 +81,9 @@ export async function fetchRelativesData(
     };
 
     // Total count uses the same filters plus the search term
-    const countWhere: any = {
-        ...where,
-        ...(searchQuery && { name: { contains: searchQuery, mode: "insensitive" } }),
-    };
+    const countWhere: any = searchQuery
+        ? { AND: [where, memberSearchContains(searchQuery)] }
+        : where;
     const totalCountPromise = prisma.member.count({ where: countWhere });
 
     // Prioritize names that start with `searchQuery` ahead of names that merely

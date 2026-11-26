@@ -9,6 +9,7 @@ export interface AddMemberFormValueTypes {
     death_month: string | null;
     death_year: string | null;
     phone_number: string;
+    nickname: string;
     occupation: string;
     education: string;
     birthPlace: string;
@@ -44,6 +45,7 @@ export const AddMemberDefaultFormValue: AddMemberFormValueTypes = {
     death_month: null,
     death_year: null,
     phone_number: '',
+    nickname: '',
     occupation: '',
     education: '',
     birthPlace: '',

@@ -58,6 +58,7 @@ model Member {
   deathYear  Int?
 
   gender              String
+  nickname            String?
   phoneNumber         String?
   birthPlace          String?
   address             String?

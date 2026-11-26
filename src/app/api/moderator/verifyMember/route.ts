@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/db/db";
 import { NextRequest } from "next/server";
 import { verifyToken } from "@/utils/auth";
-import { fetchPrioritizedMembers } from "@/utils/searchUtils";
+import { fetchPrioritizedMembers, memberSearchContains } from "@/utils/searchUtils";
 
 export async function GET(request: NextRequest) {
   // Extract search parameters
@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
     const select = {
       id: true,
       name: true,
+      nickname: true,
       gender: true,
       verified: true,
       father: { select: { name: true } },
@@ -50,13 +51,7 @@ export async function GET(request: NextRequest) {
 
     // Total count for pagination, using the same filters plus the search term
     const totalCountPromise = prisma.member.count({
-      where: {
-        ...where,
-        name: {
-          contains: searchQuery,
-          mode: "insensitive",
-        },
-      },
+      where: searchQuery ? { AND: [where, memberSearchContains(searchQuery)] } : where,
     });
 
     // Prioritize names that start with `searchQuery` ahead of names that merely

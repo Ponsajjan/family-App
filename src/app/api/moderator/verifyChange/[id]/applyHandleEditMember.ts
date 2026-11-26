@@ -8,7 +8,7 @@ interface RequestData {
 const INT_FIELDS = ['birthDate', 'birthMonth', 'birthYear', 'deathDate', 'deathMonth', 'deathYear'] as const;
 const DEATH_FIELDS = ['deathDate', 'deathMonth', 'deathYear'] as const;
 const NULLABLE_STRING_FIELDS = [
-  'phoneNumber', 'occupation', 'education', 'birthPlace', 'address',
+  'phoneNumber', 'nickname', 'occupation', 'education', 'birthPlace', 'address',
   'city', 'district', 'state', 'country', 'additionalInfo',
 ] as const;
 
