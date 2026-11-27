@@ -1,5 +1,9 @@
 import prisma from "@/db/db";
 
+// Which side a cross cousin is related through (shown as the result's description).
+const ATHAI_SIDE = 'தந்தையின் சகோதரி வழி'; // through father's sister
+const MAMA_SIDE = 'தாயின் சகோதரர் வழி'; // through mother's brother
+
 export interface RelationshipGraphMember {
     id: number;
     name: string;
@@ -276,9 +280,8 @@ function consanguineRelation(
     // that link the cousins: same sex (father's brother's or mother's sister's child)
     // makes them parallel cousins, addressed exactly as siblings; opposite sex
     // (father's sister's or mother's brother's child) makes them cross cousins —
-    // traditionally marriageable, but this app uses மச்சான் only for cross-cousin
-    // sons, மாமன் மகள் for mama's daughter specifically, and the generic
-    // ஒன்றுவிட்ட சகோதரி for athai's daughter.
+    // traditionally marriageable: this app uses மச்சான் for cross-cousin sons and
+    // மைத்துனி for cross-cousin daughters on both the mama and athai side.
     if (up === 2 && down === 2) {
         const fromSide = linkingParent(from, bestCommonId, membersById)?.gender;
         const toSide = linkingParent(to, bestCommonId, membersById)?.gender;
@@ -290,9 +293,9 @@ function consanguineRelation(
             // `to` (opposite side) links through mama — mama's daughter.
             // fromSide 'Male' means `from` links through their father, so
             // `to` links through athai — athai's daughter.
-            const description = fromSide === 'Male' ? 'தந்தையின் சகோதரி வழி' : 'தாயின் சகோதரர் வழி';
+            const description = fromSide === 'Male' ? ATHAI_SIDE : MAMA_SIDE;
             if (to.gender === 'Female') {
-                return { label: fromSide === 'Female' ? 'மாமன் மகள்' : 'ஒன்றுவிட்ட சகோதரி', description, distance };
+                return { label: 'மைத்துனி', description, distance };
             }
             return {
                 label: to.gender === 'Male' ? 'மச்சான்' : 'முறை உறவினர்',
@@ -317,7 +320,6 @@ const SPOUSE_OF_LABEL: Record<string, string> = {
     'தங்கை': 'மச்சான்', // younger sister's husband
     'சகோதரன்': 'சகோதரனின் மனைவி',
     'சகோதரி': 'அத்தான்/மச்சான்', // sister's husband (age unknown)
-    'மாமன் மகள்': 'மச்சான்', // mama's daughter's husband
     'மாமா': 'மாமி', // mother's brother's wife
     'அத்தை': 'மாமா', // father's sister's husband
     'பெரியப்பா': 'பெரியம்மா',
@@ -333,6 +335,14 @@ const SPOUSE_OF_LABEL: Record<string, string> = {
     'பெரியப்பா/சித்தப்பா': 'பெரியம்மா/சித்தி', // father's brother's wife, age unknown
     'பெரியம்மா/சித்தி': 'பெரியப்பா/சித்தப்பா', // mother's sister's husband, age unknown
 };
+
+// Cross-cousin daughters are மைத்துனி on both sides, but their husbands are not
+// addressed the same way: mama's daughter's husband is மச்சான், athai's daughter's
+// husband is அத்தான். The cousin result's description records which side it is.
+function spouseOfLabel(label: string, description?: string): string | undefined {
+    if (label === 'மைத்துனி') return description === ATHAI_SIDE ? 'அத்தான்' : 'மச்சான்';
+    return SPOUSE_OF_LABEL[label];
+}
 
 // Given the blood-relation label of `to` relative to `from`'s partner, what `from` calls `to`.
 // Sibling-in-law terms differ depending on `from`'s own gender — a husband's terms for his
@@ -452,7 +462,7 @@ export function computeRelationship(
                 // would display toPartner's gendered term for `to` (e.g. a male-only label
                 // for a female `to`). SPOUSE_OF_LABEL translates it into `to`'s own term;
                 // when even that has no entry, fall back to a to-gender-correct phrase.
-                const mapped = SPOUSE_OF_LABEL[r.label];
+                const mapped = spouseOfLabel(r.label, r.description);
                 const spouseWord = to.gender === 'Male' ? 'கணவர்' : to.gender === 'Female' ? 'மனைவி' : 'துணைவர்';
                 candidates.push({
                     result: mapped
@@ -504,7 +514,7 @@ export function computeRelationship(
                 // that, fall back to a to-gender-correct phrase.
                 const label = genericizeUncleAunt(r.label);
                 const spouseSiblingSpouseLabels = from.gender === 'Male' ? SPOUSE_SIBLING_SPOUSE_LABEL_MALE : SPOUSE_SIBLING_SPOUSE_LABEL_FEMALE;
-                const mapped = spouseSiblingSpouseLabels[label] ?? SPOUSE_OF_LABEL[label];
+                const mapped = spouseSiblingSpouseLabels[label] ?? spouseOfLabel(label, r.description);
                 const spouseWord = to.gender === 'Male' ? 'கணவர்' : to.gender === 'Female' ? 'மனைவி' : 'துணைவர்';
                 candidates.push({
                     result: mapped
