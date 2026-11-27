@@ -68,22 +68,26 @@ function AddMemberForm({ formData, handleInputChange, handleDateBlur, handleForm
 
     return (
         <form className="text-text_color" onSubmit={handleFormSubmit}>
-            <Input
-                name="name"
-                label="Name"
-                value={formData.name || ''}
-                onChange={handleInputChange}
-                error={errors.name}
-            />
-            <div className="mt-3">
-                <Input
-                    showOptional={true}
-                    name="nickname"
-                    label="Nickname"
-                    maxLength={50}
-                    value={formData.nickname || ''}
-                    onChange={handleInputChange}
-                />
+            <div className="flex flex-col gap-3 sm:flex-row sm:gap-2 sm:items-start">
+                <div className="flex-1">
+                    <Input
+                        name="name"
+                        label="Name"
+                        value={formData.name || ''}
+                        onChange={handleInputChange}
+                        error={errors.name}
+                    />
+                </div>
+                <div className="w-full sm:w-2/5 shrink-0">
+                    <Input
+                        showOptional={true}
+                        name="nickname"
+                        label="Nickname"
+                        maxLength={50}
+                        value={formData.nickname || ''}
+                        onChange={handleInputChange}
+                    />
+                </div>
             </div>
             <div className="py-4">
                 <fieldset className='flex flex-wrap gap-4'>

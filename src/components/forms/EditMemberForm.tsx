@@ -78,39 +78,43 @@ function EditMemberForm({
         <form className="text-text_color relative" onSubmit={handleSubmit}>
             {!formData.id && <div onClick={() => setShowList(true)} className={`absolute inset-0 z-10`}></div>}
             <div className="w-full">
-                <label htmlFor="member-name-input" className="text-sm font-medium block mb-1">Name</label>
-                <div className={`border border-border_color z-0 rounded-md overflow-hidden bg-field_color flex items-center relative ${!formData.id && 'outline-2 outline-dashed outline-offset-2 outline-border_active'}`}>
-                    <input
-                        id="member-name-input"
-                        className={`p-2 outline-none focus:border-border_active text-sm w-full bg-field_color disabled:cursor-not-allowed`}
-                        type="text"
-                        name="name"
-                        value={formData.name || ''}
-                        onChange={handleInputChange}
-                    />
-                    <button
-                        type="button"
-                        onClick={() => setShowList(true)}
-                        aria-label="Select member"
-                        className="cursor-pointer bg-main_background z-50 border border-border_color px-1 flex justify-center items-center rounded-md w-fit h-8 mr-[0.125rem]"
-                    >
-                        <ChangeMember />
-                    </button>
+                <div className="flex flex-col gap-3 sm:flex-row sm:gap-2 sm:items-start">
+                    <div className="flex-1">
+                        <label htmlFor="member-name-input" className="text-sm font-medium block mb-1">Name</label>
+                        <div className={`border border-border_color z-0 rounded-md overflow-hidden bg-field_color flex items-center relative ${!formData.id && 'outline-2 outline-dashed outline-offset-2 outline-border_active'}`}>
+                            <input
+                                id="member-name-input"
+                                className={`p-2 outline-none focus:border-border_active text-sm w-full bg-field_color disabled:cursor-not-allowed`}
+                                type="text"
+                                name="name"
+                                value={formData.name || ''}
+                                onChange={handleInputChange}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowList(true)}
+                                aria-label="Select member"
+                                className="cursor-pointer bg-main_background z-50 border border-border_color px-1 flex justify-center items-center rounded-md w-fit h-8 mr-[0.125rem]"
+                            >
+                                <ChangeMember />
+                            </button>
+                        </div>
+                    </div>
+                    <div className="w-full sm:w-2/5 shrink-0">
+                        <Input
+                            label="Nickname"
+                            name="nickname"
+                            maxLength={50}
+                            value={formData.nickname || ''}
+                            onChange={handleInputChange}
+                        />
+                    </div>
                 </div>
                 {errors.name && <p role="alert" className="text-red-500 text-sm mt-2">{errors.name}</p>}
 
                 {formData.name && /^[a-z]/.test(formData.name.trimStart()) && <p className='mt-2'><span className='inline-block align-bottom pr-1'><Warning /></span>Name is starting without a capital letter.</p>}
 
                 {formData.verified && <p className='mt-2'><span className='inline-block align-bottom pr-1'><Info /></span>This member is already verified. so updated will require <b>moderator approval</b> before they take effect.</p>}
-            </div>
-            <div className="mt-3">
-                <Input
-                    label="Nickname"
-                    name="nickname"
-                    maxLength={50}
-                    value={formData.nickname || ''}
-                    onChange={handleInputChange}
-                />
             </div>
             <div className="py-4">
                 <fieldset className='flex flex-wrap gap-4'>
@@ -201,7 +205,7 @@ function EditMemberForm({
                 </div>
                 <div className={`${showDeathDetails} pt-2`}>
                     <p id="dod-label" className="text-sm font-medium">Date Of Death</p>
-                    <p className='text-xs font-extralight absolute top-[0.875rem] left-[6.25rem]'>(Remove checkmark if not Deceased)</p>
+                    <p className='text-md font-extralight absolute top-[0.875rem] left-[6.25rem]'>(Remove checkmark if not Deceased)</p>
                     <div role="group" aria-labelledby="dod-label" className="w-full flex gap-2">
                         <Input
                             type="number"
