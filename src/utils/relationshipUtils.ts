@@ -317,6 +317,7 @@ const SPOUSE_OF_LABEL: Record<string, string> = {
     'தங்கை': 'மச்சான்', // younger sister's husband
     'சகோதரன்': 'சகோதரனின் மனைவி',
     'சகோதரி': 'அத்தான்/மச்சான்', // sister's husband (age unknown)
+    'மாமன் மகள்': 'மச்சான்', // mama's daughter's husband
     'மாமா': 'மாமி', // mother's brother's wife
     'அத்தை': 'மாமா', // father's sister's husband
     'பெரியப்பா': 'பெரியம்மா',
