@@ -4,22 +4,17 @@ import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
 import SlidePanel from "@/components/SlidePanel";
 import Details from "../relatives/Details";
+import TimelineFilterPanel, { EMPTY_TIMELINE_FILTERS, countActiveTimelineFilters, type TimelineFilterValues } from "./FilterPanel";
 import { getCookie } from 'cookies-next';
-import { Birthday, Deathday } from "@/utils/Icons";
+import { Birthday, Deathday, Filter } from "@/utils/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import useSWRInfinite from 'swr/infinite';
 import { appFetch } from "@/utils/appFetch";
 import { useInfiniteScroll } from "@/utils/useInfiniteScroll";
-import type { TimelineEvent, TimelineFilter, TimelineItem, TimelinePage } from "@/utils/timelineUtils";
+import type { TimelineEvent, TimelineItem, TimelinePage } from "@/utils/timelineUtils";
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PAGE_SIZE = 40;
-
-const FILTERS: { value: TimelineFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'birth', label: 'Births' },
-  { value: 'death', label: 'Remembrances' },
-];
 
 type TimelineResponse = TimelinePage & { _version?: unknown };
 
@@ -81,9 +76,12 @@ function TimelineEventCard({ event, onClick }: { event: TimelineEvent; onClick: 
 }
 
 export default function TimelinePage() {
+  // One side panel shared by member details and filters, as on the Relatives page
+  const [showSidePanel, setShowSidePanel] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [showMember, setShowMember] = useState<number | null>(null);
-  const [filter, setFilter] = useState<TimelineFilter>('all');
+  const [filters, setFilters] = useState<TimelineFilterValues>(EMPTY_TIMELINE_FILTERS);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const token = getCookie('access'); // session token is httpOnly; 'access' is its readable companion
 
@@ -91,7 +89,11 @@ export default function TimelinePage() {
   const getKey = (pageIndex: number, previousPageData: TimelineResponse | null) => {
     if (!token) return null;
     if (previousPageData && !previousPageData.data.length) return null;
-    return `/api/timeline?type=${filter}&page=${pageIndex + 1}&limit=${PAGE_SIZE}`;
+    const query = new URLSearchParams({ type: filters.type, page: String(pageIndex + 1), limit: String(PAGE_SIZE) });
+    if (filters.yearFrom) query.set('yearFrom', filters.yearFrom);
+    if (filters.yearTo) query.set('yearTo', filters.yearTo);
+    if (filters.family.length > 0) query.set('family', filters.family.join(','));
+    return `/api/timeline?${query.toString()}`;
   };
 
   const {
@@ -126,7 +128,7 @@ export default function TimelinePage() {
     };
     checkTimelineVersion();
     // Runs when the page opens and when the filter changes (a new cached list)
-  }, [filter, mutate]);
+  }, [filters, mutate]);
 
   // The API already returns events in order with year headers in place; just join the pages
   const items = useMemo(() => {
@@ -154,16 +156,25 @@ export default function TimelinePage() {
 
   useInfiniteScroll(containerRef, isValidating, hasMore, loadMore);
 
-  const changeFilter = (value: TimelineFilter) => {
-    if (value === filter) return;
-    setFilter(value);
+  const applyFilters = (value: TimelineFilterValues) => {
+    setFilters(value);
     containerRef.current?.scrollTo({ top: 0 });
   };
 
   const openMember = (id: number) => {
     setShowMember(id);
+    setShowSidePanel(true);
     setShowDetails(true);
+    setShowFilters(false);
   };
+
+  const openFilters = () => {
+    setShowSidePanel(true);
+    setShowFilters(true);
+    setShowDetails(false);
+  };
+
+  const activeFilterCount = countActiveTimelineFilters(filters);
 
   if (!token) {
     return (
@@ -176,7 +187,22 @@ export default function TimelinePage() {
 
   return (
     <div className="w-full">
-      <Topnav />
+      <Topnav>
+        <div className="flex items-center gap-2 ml-auto mr-0">
+          <button
+            onClick={openFilters}
+            className={`p-1 border border-border_color rounded-md bg-main_background md:hover:bg-field_color relative ${activeFilterCount > 0 ? 'border-border_active shadow-sm' : ''}`}
+            aria-label="Toggle filters"
+          >
+            <Filter />
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 bg-border_active text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </Topnav>
 
       <div className="w-full md:flex">
         <Container className="scroll-stable xl:px-2 pb-5" ref={containerRef}>
@@ -185,23 +211,6 @@ export default function TimelinePage() {
           {/* Same width as the Relatives list */}
           <div className='max-w-3xl'>
             <div className='max-w-xl mx-auto'>
-              {/* Event type filter */}
-              <div className="flex gap-2 px-3 pt-3 pb-1 flex-wrap" role="group" aria-label="Filter events">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.value}
-                    type="button"
-                    onClick={() => changeFilter(f.value)}
-                    aria-pressed={filter === f.value}
-                    className={`px-3 py-1 text-sm rounded-full border cursor-pointer ${filter === f.value
-                      ? 'bg-accent_color_hover text-accent_contrast border-accent_color_hover'
-                      : 'bg-transparent text-text_color border-border_color hover:bg-field_color'}`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
               <ul className="list-none pb-1">
                 {items.map((item) =>
                   item.kind === 'year' ? (
@@ -210,9 +219,6 @@ export default function TimelinePage() {
                       className="flex text-text_color items-center px-3 py-1 bg-main_background sticky top-12 md:top-3 z-10 cursor-default"
                     >
                       <span className="pr-2 whitespace-nowrap font-semibold">{item.year}</span>
-                      <span className="pr-2 whitespace-nowrap text-xs opacity-65">
-                        {item.count} event{item.count === 1 ? '' : 's'}
-                      </span>
                       <span className="border-t border-border_color block w-full" aria-hidden="true"></span>
                     </li>
                   ) : (
@@ -228,9 +234,9 @@ export default function TimelinePage() {
                 )}
                 {!loadingList && !error && items.length === 0 && (
                   <p className="p-6 text-center opacity-75">
-                    {filter === 'all'
+                    {activeFilterCount === 0
                       ? 'No events yet. Births and deaths appear here once a verified member has a birth or death year.'
-                      : filter === 'birth' ? 'No births recorded yet.' : 'No remembrances recorded yet.'}
+                      : 'No events match the current filters.'}
                   </p>
                 )}
                 {!loadingList && !error && !hasMore && items.length > 0 && <p>, , ,</p>}
@@ -239,8 +245,15 @@ export default function TimelinePage() {
           </div>
         </Container>
 
-        <SlidePanel setShowDetails={setShowDetails} showDetails={showDetails}>
-          <Details showDetails={true} showMember={showMember} openDetails={setShowDetails} />
+        {/* Side Panel for Details and Filters */}
+        <SlidePanel setShowDetails={setShowSidePanel} showDetails={showSidePanel}>
+          <Details showDetails={showDetails} showMember={showMember} openDetails={setShowSidePanel} />
+          <TimelineFilterPanel
+            showFilters={showFilters}
+            onClose={() => setShowSidePanel(false)}
+            onApply={applyFilters}
+            currentFilters={filters}
+          />
         </SlidePanel>
       </div>
     </div>

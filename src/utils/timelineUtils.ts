@@ -4,6 +4,15 @@ import { Prisma } from "@prisma/client";
 export type TimelineEventType = 'birth' | 'death';
 export type TimelineFilter = 'all' | TimelineEventType;
 
+export interface TimelineFilters {
+    type: TimelineFilter;
+    /** Inclusive year range; null means open-ended */
+    yearFrom: number | null;
+    yearTo: number | null;
+}
+
+export const DEFAULT_TIMELINE_FILTERS: TimelineFilters = { type: 'all', yearFrom: null, yearTo: null };
+
 export interface TimelineEvent {
     kind: 'event';
     id: number;
@@ -26,8 +35,6 @@ export interface TimelineYearHeader {
     /** Unique per header so React keys stay distinct, e.g. "year-1985" */
     id: string;
     year: number;
-    /** Total events in this year (across all pages, for the current filter) */
-    count: number;
 }
 
 export type TimelineItem = TimelineYearHeader | TimelineEvent;
@@ -111,11 +118,19 @@ export async function fetchTimelinePage(
     allAuthIds: number[],
     page: number,
     limit: number,
-    filter: TimelineFilter = 'all'
+    filters: TimelineFilters = DEFAULT_TIMELINE_FILTERS
 ): Promise<TimelinePage> {
     if (!allAuthIds || allAuthIds.length === 0) return { data: [], totalCount: 0 };
 
-    const source = eventsSource(allAuthIds, filter);
+    // Event rows for the chosen type, narrowed to the year range when one is set
+    const yearConditions = [
+        ...(filters.yearFrom !== null ? [Prisma.sql`ev."year" >= ${filters.yearFrom}`] : []),
+        ...(filters.yearTo !== null ? [Prisma.sql`ev."year" <= ${filters.yearTo}`] : []),
+    ];
+    const typed = eventsSource(allAuthIds, filters.type);
+    const source = yearConditions.length > 0
+        ? Prisma.sql`SELECT * FROM (${typed}) ev WHERE ${Prisma.join(yearConditions, ' AND ')}`
+        : typed;
 
     // After page 1, also fetch the last event of the previous page so we know which
     // year it ended on, and add a header only if this page starts a new year
@@ -136,21 +151,10 @@ export async function fetchTimelinePage(
     const previous = page > 1 ? rows.shift() : undefined;
     let previousYear = previous?.year ?? null;
 
-    // Totals for the years that get a header on this page
-    const headerYears = [...new Set(rows.map((r) => r.year))].filter((y) => y !== previousYear);
-    const yearCounts = new Map<number, number>();
-    if (headerYears.length > 0) {
-        const counts = await prisma.$queryRaw<{ year: number; count: bigint }[]>`
-            SELECT e."year", COUNT(*) AS "count" FROM (${source}) e
-            WHERE e."year" = ANY(${headerYears})
-            GROUP BY e."year"`;
-        for (const c of counts) yearCounts.set(c.year, Number(c.count));
-    }
-
     const data: TimelineItem[] = [];
     for (const r of rows) {
         if (r.year !== previousYear) {
-            data.push({ kind: 'year', id: `year-${r.year}`, year: r.year, count: yearCounts.get(r.year) ?? 0 });
+            data.push({ kind: 'year', id: `year-${r.year}`, year: r.year });
             previousYear = r.year;
         }
         data.push({
@@ -170,6 +174,19 @@ export async function fetchTimelinePage(
     return { data, totalCount };
 }
 
-export function parseTimelineFilter(value: string | null): TimelineFilter {
-    return value === 'birth' || value === 'death' ? value : 'all';
+function parseYear(value: string | null): number | null {
+    if (!value) return null;
+    const year = parseInt(value, 10);
+    return Number.isInteger(year) && year >= MIN_YEAR && year <= 9999 ? year : null;
+}
+
+/** Reads the timeline filters from the API query string (type, yearFrom, yearTo). */
+export function parseTimelineFilters(params: URLSearchParams): TimelineFilters {
+    const typeParam = params.get("type");
+    const type: TimelineFilter = typeParam === 'birth' || typeParam === 'death' ? typeParam : 'all';
+    let yearFrom = parseYear(params.get("yearFrom"));
+    let yearTo = parseYear(params.get("yearTo"));
+    // Accept a reversed range rather than returning nothing
+    if (yearFrom !== null && yearTo !== null && yearFrom > yearTo) [yearFrom, yearTo] = [yearTo, yearFrom];
+    return { type, yearFrom, yearTo };
 }
