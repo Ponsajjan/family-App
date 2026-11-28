@@ -1248,3 +1248,16 @@ export const SwitchIcon = () => {
     )
 }
 
+
+export const TimelineIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none">
+            <path d="M6 3V21" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
+            <circle cx="6" cy="6.5" r="2" fill="rgba(var(--main_background))" stroke="rgba(var(--text_color))" strokeWidth="1.5" />
+            <circle cx="6" cy="17.5" r="2" fill="rgba(var(--text_color))" stroke="rgba(var(--text_color))" strokeWidth="1.5" />
+            <path d="M10.5 6.5H20" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M10.5 12H17" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M10.5 17.5H20" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+    )
+}

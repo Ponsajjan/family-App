@@ -1,0 +1,175 @@
+import prisma from "@/db/db";
+import { Prisma } from "@prisma/client";
+
+export type TimelineEventType = 'birth' | 'death';
+export type TimelineFilter = 'all' | TimelineEventType;
+
+export interface TimelineEvent {
+    kind: 'event';
+    id: number;
+    name: string;
+    nickname?: string | null;
+    gender: string;
+    type: TimelineEventType;
+    year: number;
+    /** 1-12, or null when only the year is known */
+    month: number | null;
+    /** 1-31, or null when the day is unknown */
+    day: number | null;
+    /** Age at death, for death events where both years are known */
+    ageAtDeath: number | null;
+}
+
+/** A year heading, inserted into the list wherever the year changes */
+export interface TimelineYearHeader {
+    kind: 'year';
+    /** Unique per header so React keys stay distinct, e.g. "year-1985" */
+    id: string;
+    year: number;
+    /** Total events in this year (across all pages, for the current filter) */
+    count: number;
+}
+
+export type TimelineItem = TimelineYearHeader | TimelineEvent;
+
+export interface TimelinePage {
+    /** Events in display order, with a year header before the first event of each year */
+    data: TimelineItem[];
+    /** Number of events (headers not included) — used to work out whether more pages exist */
+    totalCount: number;
+}
+
+// Years before this are treated as invalid input (the forms enforce the same minimum)
+const MIN_YEAR = 1600;
+
+interface EventRow {
+    id: number;
+    name: string;
+    nickname: string | null;
+    gender: string;
+    type: TimelineEventType;
+    year: number;
+    month: number | null;
+    day: number | null;
+    birthYear: number | null;
+    birthMonth: number | null;
+    birthDate: number | null;
+    deathYear: number | null;
+    deathMonth: number | null;
+    deathDate: number | null;
+}
+
+function ageAtDeath(m: EventRow): number | null {
+    if (!m.birthYear || !m.deathYear || m.deathYear < m.birthYear) return null;
+    let age = m.deathYear - m.birthYear;
+    // Subtract a year if they died before that year's birthday (only when we know enough to tell)
+    if (m.birthMonth && m.deathMonth) {
+        const diedBeforeBirthday =
+            m.deathMonth < m.birthMonth ||
+            (m.deathMonth === m.birthMonth && !!m.birthDate && !!m.deathDate && m.deathDate < m.birthDate);
+        if (diedBeforeBirthday) age -= 1;
+    }
+    return age >= 0 ? age : null;
+}
+
+/**
+ * The timeline's events as one SQL row source: one row per birth and one per death,
+ * for verified members of the given families with a valid year. Births and deaths
+ * are UNIONed so ordering and pagination happen in the database across both kinds.
+ */
+function eventsSource(allAuthIds: number[], filter: TimelineFilter) {
+    const maxYear = new Date().getUTCFullYear() + 1;
+
+    const births = Prisma.sql`
+        SELECT m."id", m."name", m."nickname", m."gender", 'birth' AS "type",
+               m."birthYear" AS "year", m."birthMonth" AS "month",
+               CASE WHEN m."birthMonth" IS NOT NULL THEN m."birthDate" END AS "day",
+               m."birthYear", m."birthMonth", m."birthDate", m."deathYear", m."deathMonth", m."deathDate"
+        FROM "Member" m
+        WHERE m."authId" = ANY(${allAuthIds}) AND m."verified" = true
+          AND m."birthYear" BETWEEN ${MIN_YEAR} AND ${maxYear}`;
+
+    const deaths = Prisma.sql`
+        SELECT m."id", m."name", m."nickname", m."gender", 'death' AS "type",
+               m."deathYear" AS "year", m."deathMonth" AS "month",
+               CASE WHEN m."deathMonth" IS NOT NULL THEN m."deathDate" END AS "day",
+               m."birthYear", m."birthMonth", m."birthDate", m."deathYear", m."deathMonth", m."deathDate"
+        FROM "Member" m
+        WHERE m."authId" = ANY(${allAuthIds}) AND m."verified" = true AND m."deceased" = true
+          AND m."deathYear" BETWEEN ${MIN_YEAR} AND ${maxYear}`;
+
+    if (filter === 'birth') return births;
+    if (filter === 'death') return deaths;
+    return Prisma.sql`${births} UNION ALL ${deaths}`;
+}
+
+/**
+ * One page of the family timeline, newest year first. Within a year, events are
+ * ordered by month and day, with events of unknown month/day at the end of that year.
+ */
+export async function fetchTimelinePage(
+    allAuthIds: number[],
+    page: number,
+    limit: number,
+    filter: TimelineFilter = 'all'
+): Promise<TimelinePage> {
+    if (!allAuthIds || allAuthIds.length === 0) return { data: [], totalCount: 0 };
+
+    const source = eventsSource(allAuthIds, filter);
+
+    // After page 1, also fetch the last event of the previous page so we know which
+    // year it ended on, and add a header only if this page starts a new year
+    // (the same approach the relatives list uses for its letter headers).
+    const baseOffset = (page - 1) * limit;
+    const offset = page === 1 ? baseOffset : baseOffset - 1;
+    const take = page === 1 ? limit : limit + 1;
+
+    const [rows, totalRows] = await Promise.all([
+        prisma.$queryRaw<EventRow[]>`
+            SELECT * FROM (${source}) e
+            ORDER BY e."year" DESC, COALESCE(e."month", 99), COALESCE(e."day", 99), e."name", e."type", e."id"
+            LIMIT ${take} OFFSET ${offset}`,
+        prisma.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*) AS "count" FROM (${source}) e`,
+    ]);
+    const totalCount = Number(totalRows[0]?.count ?? 0);
+
+    const previous = page > 1 ? rows.shift() : undefined;
+    let previousYear = previous?.year ?? null;
+
+    // Totals for the years that get a header on this page
+    const headerYears = [...new Set(rows.map((r) => r.year))].filter((y) => y !== previousYear);
+    const yearCounts = new Map<number, number>();
+    if (headerYears.length > 0) {
+        const counts = await prisma.$queryRaw<{ year: number; count: bigint }[]>`
+            SELECT e."year", COUNT(*) AS "count" FROM (${source}) e
+            WHERE e."year" = ANY(${headerYears})
+            GROUP BY e."year"`;
+        for (const c of counts) yearCounts.set(c.year, Number(c.count));
+    }
+
+    const data: TimelineItem[] = [];
+    for (const r of rows) {
+        if (r.year !== previousYear) {
+            data.push({ kind: 'year', id: `year-${r.year}`, year: r.year, count: yearCounts.get(r.year) ?? 0 });
+            previousYear = r.year;
+        }
+        data.push({
+            kind: 'event',
+            id: r.id,
+            name: r.name,
+            nickname: r.nickname,
+            gender: r.gender,
+            type: r.type,
+            year: r.year,
+            month: r.month,
+            day: r.day,
+            ageAtDeath: r.type === 'death' ? ageAtDeath(r) : null,
+        });
+    }
+
+    return { data, totalCount };
+}
+
+export function parseTimelineFilter(value: string | null): TimelineFilter {
+    return value === 'birth' || value === 'death' ? value : 'all';
+}

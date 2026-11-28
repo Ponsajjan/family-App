@@ -22,6 +22,7 @@ export default function ClientLayout({
     '/relationship',
     '/terms',
     '/tree',
+    '/timeline',
     // '/announcements',
     '/add_edit',
     '/add_edit/add_member',
