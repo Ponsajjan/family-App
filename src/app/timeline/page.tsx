@@ -60,15 +60,6 @@ function TimelineEventCard({ event, onClick }: { event: TimelineEvent; onClick: 
               {dateText && <> · {dateText}</>}
             </div>
           </div>
-          {event.ageAtDeath !== null && (
-            <p
-              className="font-light border-l border-dashed border-border_color min-w-10 text-center text-sm px-0.5 shrink-0"
-              aria-label={`Age at death: ${event.ageAtDeath}`}
-              title="Age at death"
-            >
-              {event.ageAtDeath}
-            </p>
-          )}
         </div>
       </div>
     </li>

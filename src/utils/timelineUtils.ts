@@ -28,8 +28,6 @@ export interface TimelineEvent {
     month: number | null;
     /** 1-31, or null when the day is unknown */
     day: number | null;
-    /** Age at death, for death events where both years are known */
-    ageAtDeath: number | null;
 }
 
 /** A year heading, inserted into the list wherever the year changes */
@@ -61,25 +59,6 @@ interface EventRow {
     year: number;
     month: number | null;
     day: number | null;
-    birthYear: number | null;
-    birthMonth: number | null;
-    birthDate: number | null;
-    deathYear: number | null;
-    deathMonth: number | null;
-    deathDate: number | null;
-}
-
-function ageAtDeath(m: EventRow): number | null {
-    if (!m.birthYear || !m.deathYear || m.deathYear < m.birthYear) return null;
-    let age = m.deathYear - m.birthYear;
-    // Subtract a year if they died before that year's birthday (only when we know enough to tell)
-    if (m.birthMonth && m.deathMonth) {
-        const diedBeforeBirthday =
-            m.deathMonth < m.birthMonth ||
-            (m.deathMonth === m.birthMonth && !!m.birthDate && !!m.deathDate && m.deathDate < m.birthDate);
-        if (diedBeforeBirthday) age -= 1;
-    }
-    return age >= 0 ? age : null;
 }
 
 /**
@@ -93,8 +72,7 @@ function eventsSource(allAuthIds: number[], filter: TimelineFilter) {
     const births = Prisma.sql`
         SELECT m."id", m."name", m."nickname", m."gender", 'birth' AS "type",
                m."birthYear" AS "year", m."birthMonth" AS "month",
-               CASE WHEN m."birthMonth" IS NOT NULL THEN m."birthDate" END AS "day",
-               m."birthYear", m."birthMonth", m."birthDate", m."deathYear", m."deathMonth", m."deathDate"
+               CASE WHEN m."birthMonth" IS NOT NULL THEN m."birthDate" END AS "day"
         FROM "Member" m
         WHERE m."authId" = ANY(${allAuthIds}) AND m."verified" = true
           AND m."birthYear" BETWEEN ${MIN_YEAR} AND ${maxYear}`;
@@ -102,8 +80,7 @@ function eventsSource(allAuthIds: number[], filter: TimelineFilter) {
     const deaths = Prisma.sql`
         SELECT m."id", m."name", m."nickname", m."gender", 'death' AS "type",
                m."deathYear" AS "year", m."deathMonth" AS "month",
-               CASE WHEN m."deathMonth" IS NOT NULL THEN m."deathDate" END AS "day",
-               m."birthYear", m."birthMonth", m."birthDate", m."deathYear", m."deathMonth", m."deathDate"
+               CASE WHEN m."deathMonth" IS NOT NULL THEN m."deathDate" END AS "day"
         FROM "Member" m
         WHERE m."authId" = ANY(${allAuthIds}) AND m."verified" = true AND m."deceased" = true
           AND m."deathYear" BETWEEN ${MIN_YEAR} AND ${maxYear}`;
@@ -172,7 +149,6 @@ export async function fetchTimelinePage(
             year: r.year,
             month: r.month,
             day: r.day,
-            ageAtDeath: r.type === 'death' ? ageAtDeath(r) : null,
         });
     }
 
