@@ -3,15 +3,18 @@ import { Prisma } from "@prisma/client";
 
 export type TimelineEventType = 'birth' | 'death';
 export type TimelineFilter = 'all' | TimelineEventType;
+/** Year order: 'desc' = newest year first (default), 'asc' = oldest year first */
+export type TimelineOrder = 'asc' | 'desc';
 
 export interface TimelineFilters {
     type: TimelineFilter;
     /** Inclusive year range; null means open-ended */
     yearFrom: number | null;
     yearTo: number | null;
+    order: TimelineOrder;
 }
 
-export const DEFAULT_TIMELINE_FILTERS: TimelineFilters = { type: 'all', yearFrom: null, yearTo: null };
+export const DEFAULT_TIMELINE_FILTERS: TimelineFilters = { type: 'all', yearFrom: null, yearTo: null, order: 'desc' };
 
 export interface TimelineEvent {
     kind: 'event';
@@ -111,7 +114,7 @@ function eventsSource(allAuthIds: number[], filter: TimelineFilter) {
 }
 
 /**
- * One page of the family timeline, newest year first. Within a year, events are
+ * One page of the family timeline, newest year first by default (oldest first with order 'asc'). Within a year, events are
  * ordered by month and day, with events of unknown month/day at the end of that year.
  */
 export async function fetchTimelinePage(
@@ -128,6 +131,8 @@ export async function fetchTimelinePage(
         ...(filters.yearTo !== null ? [Prisma.sql`ev."year" <= ${filters.yearTo}`] : []),
     ];
     const typed = eventsSource(allAuthIds, filters.type);
+    // Whitelisted keyword, never user text. Within a year, events stay in calendar order either way.
+    const yearDirection = filters.order === 'asc' ? Prisma.raw('ASC') : Prisma.raw('DESC');
     const source = yearConditions.length > 0
         ? Prisma.sql`SELECT * FROM (${typed}) ev WHERE ${Prisma.join(yearConditions, ' AND ')}`
         : typed;
@@ -142,7 +147,7 @@ export async function fetchTimelinePage(
     const [rows, totalRows] = await Promise.all([
         prisma.$queryRaw<EventRow[]>`
             SELECT * FROM (${source}) e
-            ORDER BY e."year" DESC, COALESCE(e."month", 99), COALESCE(e."day", 99), e."name", e."type", e."id"
+            ORDER BY e."year" ${yearDirection}, COALESCE(e."month", 99), COALESCE(e."day", 99), e."name", e."type", e."id"
             LIMIT ${take} OFFSET ${offset}`,
         prisma.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*) AS "count" FROM (${source}) e`,
     ]);
@@ -180,7 +185,7 @@ function parseYear(value: string | null): number | null {
     return Number.isInteger(year) && year >= MIN_YEAR && year <= 9999 ? year : null;
 }
 
-/** Reads the timeline filters from the API query string (type, yearFrom, yearTo). */
+/** Reads the timeline filters from the API query string (type, yearFrom, yearTo, order). */
 export function parseTimelineFilters(params: URLSearchParams): TimelineFilters {
     const typeParam = params.get("type");
     const type: TimelineFilter = typeParam === 'birth' || typeParam === 'death' ? typeParam : 'all';
@@ -188,5 +193,6 @@ export function parseTimelineFilters(params: URLSearchParams): TimelineFilters {
     let yearTo = parseYear(params.get("yearTo"));
     // Accept a reversed range rather than returning nothing
     if (yearFrom !== null && yearTo !== null && yearFrom > yearTo) [yearFrom, yearTo] = [yearTo, yearFrom];
-    return { type, yearFrom, yearTo };
+    const order: TimelineOrder = params.get("order") === 'asc' ? 'asc' : 'desc';
+    return { type, yearFrom, yearTo, order };
 }

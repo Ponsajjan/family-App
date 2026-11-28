@@ -36,7 +36,7 @@ function TimelineEventCard({ event, onClick }: { event: TimelineEvent; onClick: 
       {/* Dot on the timeline line */}
       <span
         aria-hidden="true"
-        className={`absolute left-0 top-1/2 -translate-x-1/2 w-3 h-3 rounded-full border-2 border-text_color ${isBirth ? 'bg-main_background' : 'bg-text_color'}`}
+        className={`absolute -left-px top-1/2 -translate-x-1/2 w-3 h-3 rounded-full border-2 border-text_color ${isBirth ? 'bg-main_background' : 'bg-text_color'}`}
       />
       <div
         role="button"
@@ -89,7 +89,7 @@ export default function TimelinePage() {
   const getKey = (pageIndex: number, previousPageData: TimelineResponse | null) => {
     if (!token) return null;
     if (previousPageData && !previousPageData.data.length) return null;
-    const query = new URLSearchParams({ type: filters.type, page: String(pageIndex + 1), limit: String(PAGE_SIZE) });
+    const query = new URLSearchParams({ type: filters.type, order: filters.order, page: String(pageIndex + 1), limit: String(PAGE_SIZE) });
     if (filters.yearFrom) query.set('yearFrom', filters.yearFrom);
     if (filters.yearTo) query.set('yearTo', filters.yearTo);
     if (filters.family.length > 0) query.set('family', filters.family.join(','));

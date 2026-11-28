@@ -1240,10 +1240,10 @@ export const RelationshipFinderIcon = () => {
 export const SwitchIcon = () => {
     return (
         <svg width="1.5rem" height="1.5rem" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M21 9L9 9" stroke="#323232" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M15 15L3 15" stroke="#323232" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M18 12L20.913 9.08704V9.08704C20.961 9.03897 20.961 8.96103 20.913 8.91296V8.91296L18 6" stroke="#323232" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M6 18L3.08704 15.087V15.087C3.03897 15.039 3.03897 14.961 3.08704 14.913V14.913L6 12" stroke="#323232" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M21 9L9 9" stroke="rgba(var(--text_color))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M15 15L3 15" stroke="rgba(var(--text_color))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M18 12L20.913 9.08704V9.08704C20.961 9.03897 20.961 8.96103 20.913 8.91296V8.91296L18 6" stroke="rgba(var(--text_color))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M6 18L3.08704 15.087V15.087C3.03897 15.039 3.03897 14.961 3.08704 14.913V14.913L6 12" stroke="rgba(var(--text_color))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     )
 }
@@ -1251,13 +1251,10 @@ export const SwitchIcon = () => {
 
 export const TimelineIcon = () => {
     return (
-        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none">
-            <path d="M6 3V21" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
-            <circle cx="6" cy="6.5" r="2" fill="rgba(var(--main_background))" stroke="rgba(var(--text_color))" strokeWidth="1.5" />
-            <circle cx="6" cy="17.5" r="2" fill="rgba(var(--text_color))" stroke="rgba(var(--text_color))" strokeWidth="1.5" />
-            <path d="M10.5 6.5H20" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M10.5 12H17" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M10.5 17.5H20" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" stroke="rgba(var(--text_color))" viewBox="-2.9 -0.9 24.8 24.8" fill="none">
+            <path fill="none" d="M4.54 1.46L1 5L4.54 8.54" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path fill="none" d="M1 13.5A8.5 8.5 0 1 0 9.5 5H1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path fill="none" d="M9.5 8.8V13.5L12.8 16.8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     )
 }

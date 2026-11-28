@@ -6,7 +6,7 @@ import { ButtonSolid } from '@/components/Button';
 import RadioButton from '@/components/RadioButton';
 import Input from '@/components/Input';
 import Checkbox from '@/components/CheckBox';
-import type { TimelineFilter } from '@/utils/timelineUtils';
+import type { TimelineFilter, TimelineOrder } from '@/utils/timelineUtils';
 
 const EVENT_TYPES: { value: TimelineFilter; label: string }[] = [
   { value: 'all', label: 'All events' },
@@ -14,26 +14,32 @@ const EVENT_TYPES: { value: TimelineFilter; label: string }[] = [
   { value: 'death', label: 'Remembrances' },
 ];
 
+const ORDERS: { value: TimelineOrder; label: string }[] = [
+  { value: 'desc', label: 'Newest year first' },
+  { value: 'asc', label: 'Oldest year first' },
+];
+
 const MIN_YEAR = 1600;
 
 /** Filter values as the page holds them (years kept as typed text) */
 export interface TimelineFilterValues {
   type: TimelineFilter;
+  order: TimelineOrder;
   yearFrom: string;
   yearTo: string;
   /** Selected family ids; empty means all logged-in families (the default) */
   family: number[];
 }
 
-export const EMPTY_TIMELINE_FILTERS: TimelineFilterValues = { type: 'all', yearFrom: '', yearTo: '', family: [] };
+export const EMPTY_TIMELINE_FILTERS: TimelineFilterValues = { type: 'all', order: 'desc', yearFrom: '', yearTo: '', family: [] };
 
 /** Number of filter groups in use, for the badge on the filter button */
 export function countActiveTimelineFilters(f: TimelineFilterValues): number {
-  return (f.type !== 'all' ? 1 : 0) + (f.yearFrom || f.yearTo ? 1 : 0) + (f.family.length > 0 ? 1 : 0);
+  return (f.type !== 'all' ? 1 : 0) + (f.order !== 'desc' ? 1 : 0) + (f.yearFrom || f.yearTo ? 1 : 0) + (f.family.length > 0 ? 1 : 0);
 }
 
 const sameFilters = (a: TimelineFilterValues, b: TimelineFilterValues) =>
-  a.type === b.type && a.yearFrom === b.yearFrom && a.yearTo === b.yearTo &&
+  a.type === b.type && a.order === b.order && a.yearFrom === b.yearFrom && a.yearTo === b.yearTo &&
   a.family.length === b.family.length && a.family.every((id) => b.family.includes(id));
 
 function validateYears(f: TimelineFilterValues): string {
@@ -146,6 +152,24 @@ export default function TimelineFilterPanel({ showFilters, onClose, onApply, cur
                 value={t.value}
                 checked={draft.type === t.value}
                 onChange={() => setDraft((prev) => ({ ...prev, type: t.value }))}
+              />
+            ))}
+          </div>
+        </fieldset>
+
+        <hr className="border-t border-border_color block mb-4" />
+
+        <fieldset className="mb-4">
+          <legend className="text-sm font-medium mb-3">Year order</legend>
+          <div className="flex flex-col gap-3 items-start">
+            {ORDERS.map((o) => (
+              <RadioButton
+                key={o.value}
+                name="timeline-year-order"
+                label={o.label}
+                value={o.value}
+                checked={draft.order === o.value}
+                onChange={() => setDraft((prev) => ({ ...prev, order: o.value }))}
               />
             ))}
           </div>
