@@ -1232,7 +1232,7 @@ export const RelationshipFinderIcon = () => {
         <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none">
             <circle cx="7" cy="7" r="3" fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.5" />
             <circle cx="17" cy="17" r="3" fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.5" />
-            <path d="M9.5 9.5L14.5 14.5" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="1.5 2" />
+            <path d="M9.5 9.5L14.5 14.5" stroke="rgba(var(--text_color))" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
     )
 }
