@@ -9,6 +9,7 @@ import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
 import MemberList from "@/components/MemberList";
 import SlidePanel from "@/components/SlidePanel";
+import Details from "../relatives/Details";
 import { ChoosePopup } from "@/components/ChoosePopup";
 import PopupModal from "@/components/PopupModal";
 import { useToast } from "@/components/Toast";
@@ -118,13 +119,31 @@ function PersonPickerCard({
   );
 }
 
+function PersonNameButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`View details for ${name}`}
+      className="font-semibold underline decoration-dotted decoration-1 underline-offset-4 md:hover:text-accent_color cursor-pointer"
+    >
+      {name}
+    </button>
+  );
+}
+
 export default function RelationshipPage() {
   const token = getCookie('access'); // session token is httpOnly; 'access' is its readable companion
   const toast = useToast();
 
   const [selectedA, setSelectedA] = useState<SelectedPerson | null>(null);
   const [selectedB, setSelectedB] = useState<SelectedPerson | null>(null);
-  const [showList, setShowList] = useState(false);
+  // One side panel for both the member picker and member details. `panelView` is kept
+  // while the panel slides closed so its content stays visible during the animation.
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelView, setPanelView] = useState<'list' | 'details'>('list');
+  const [detailsMemberId, setDetailsMemberId] = useState<number | null>(null);
+  const showList = panelOpen && panelView === 'list';
   const [showListFor, setShowListFor] = useState<'A' | 'B'>('A');
   const [listOpenCount, setListOpenCount] = useState(0);
   const [showChoosePopup, setShowChoosePopup] = useState(false);
@@ -144,7 +163,8 @@ export default function RelationshipPage() {
 
   const openList = (which: 'A' | 'B') => {
     setShowListFor(which);
-    setShowList(true);
+    setPanelView('list');
+    setPanelOpen(true);
     setListOpenCount((count) => count + 1);
   };
 
@@ -161,7 +181,13 @@ export default function RelationshipPage() {
     } else {
       setSelectedB(person);
     }
-    setShowList(false);
+    setPanelOpen(false);
+  };
+
+  const openDetails = (id: number) => {
+    setDetailsMemberId(id);
+    setPanelView('details');
+    setPanelOpen(true);
   };
 
   const handleSwap = () => {
@@ -172,7 +198,7 @@ export default function RelationshipPage() {
   const handleSwitchSuccess = () => {
     setSelectedA(null);
     setSelectedB(null);
-    setShowList(false);
+    setPanelOpen(false);
   };
 
   if (!token) {
@@ -236,9 +262,9 @@ export default function RelationshipPage() {
               ) : data ? (
                 <div className="bg-field_color rounded-md p-4 mt-4">
                   <p className="text-lg">
-                    <span className="font-semibold">{data.personA.name}</span>-இன்{' '}
+                    <PersonNameButton name={data.personA.name} onClick={() => openDetails(data.personA.id)} />-இன்{' '}
                     <span className="font-semibold text-accent_color">{data.relationOfBToA.label}</span>{' '}
-                    <span className="font-semibold">{data.personB.name}</span> ஆவார்.
+                    <PersonNameButton name={data.personB.name} onClick={() => openDetails(data.personB.id)} /> ஆவார்.
                   </p>
                   {data.relationOfBToA.description && (
                     <p className="text-sm opacity-65 mt-1">{data.relationOfBToA.description}</p>
@@ -249,19 +275,23 @@ export default function RelationshipPage() {
           </div>
           <RelationshipLimitationsNotice />
         </Container>
-        <SlidePanel setShowDetails={setShowList} showDetails={showList}>
-          <MemberList
-            key={currentAuthId}
-            forType="selectMember"
-            gender={null}
-            excludeId={null}
-            getSelectedValues={{}}
-            setSelectedValue={handleSelectedValue}
-            openList={setShowList}
-            multiselect={false}
-            descendant={null}
-            focusSearchKey={listOpenCount}
-          />
+        <SlidePanel setShowDetails={setPanelOpen} showDetails={panelOpen}>
+          {/* Kept mounted (just hidden) so its search and scroll survive opening details */}
+          <div className={panelView === 'list' ? '' : 'hidden'}>
+            <MemberList
+              key={currentAuthId}
+              forType="selectMember"
+              gender={null}
+              excludeId={null}
+              getSelectedValues={{}}
+              setSelectedValue={handleSelectedValue}
+              openList={setPanelOpen}
+              multiselect={false}
+              descendant={null}
+              focusSearchKey={listOpenCount}
+            />
+          </div>
+          <Details showDetails={panelView === 'details'} showMember={detailsMemberId} openDetails={setPanelOpen} />
         </SlidePanel>
       </div>
       {showChoosePopup && (
