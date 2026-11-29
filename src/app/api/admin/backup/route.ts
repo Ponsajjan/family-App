@@ -110,6 +110,7 @@ export async function POST(request: Request) {
                   return {
                      ...rest,
                      address: address || null,
+                     nickname: rest.nickname || null,
                      city: rest.city || null,
                      district: rest.district || null,
                      state: rest.state || null,
@@ -164,6 +165,7 @@ export async function POST(request: Request) {
                   return {
                      ...rest,
                      address: address || null,
+                     nickname: rest.nickname || null,
                      // Ensure new fields are present at least as nulls if missing from old backup
                      city: rest.city || null,
                      district: rest.district || null,

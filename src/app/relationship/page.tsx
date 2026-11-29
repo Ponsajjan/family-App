@@ -254,7 +254,7 @@ export default function RelationshipPage() {
 
             <div className="mt-6">
               {!selectedA || !selectedB ? (
-                <p className="text-center py-6">Select two people to find their relationship</p>
+                <p className="text-center py-6">Select two people to discover how they are related.</p>
               ) : isLoading ? (
                 <p className="text-center py-6 loading-text">Analyzing...</p>
               ) : error ? (
