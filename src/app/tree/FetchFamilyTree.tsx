@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Female, Male } from "@/utils/Icons";
 
 // Toggle icon for expanding/collapsing a root family
@@ -23,27 +23,56 @@ const getMaxDepth = (nodes: any[] | null | undefined): number => {
   return max;
 };
 
+/**
+ * A search result to bring into view. Nodes are addressed by their position in the
+ * tree ("0.2.1" = 1st root family → its 3rd child family → that one's 2nd child family),
+ * since the same person can appear in more than one box (e.g. as someone's partner).
+ */
+export interface TreeFocus {
+  /** "<nodePath>:<index within the node's gen>" of the box to highlight */
+  targetKey: string;
+  /** Generation (1-based) the box is in, so enough generations are shown */
+  depth: number;
+  /** Paths of every node above the box, which must not be collapsed */
+  ancestorPaths: Set<string>;
+  /** Unique per pick; keys the pulse overlay so re-picking the same person replays it */
+  nonce: number;
+}
+
 // TreeNode Component
 const TreeNode = ({
   node,
   onMemberClick,
   depth,
   maxVisibleDepth,
+  path,
+  focus,
+  collapseResetKey,
 }: {
   node: any;
   onMemberClick: (id: number) => void;
   depth: number;
   maxVisibleDepth: number;
+  path: string;
+  focus: TreeFocus | null;
+  collapseResetKey: number;
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const hasNextGen = node.next_gen && node.next_gen.length > 0;
   const withinVisibleDepth = depth < maxVisibleDepth;
 
-  // The generation toggle defines which nodes should be visible; a stale
-  // manual collapse from a previous toggle position must not override it.
+  // The Prev/Next generation buttons define which nodes should be visible; a stale
+  // manual collapse from a previous position must not override them. Only those
+  // buttons (and new data) bump the key — revealing a search result does not, so
+  // families the user collapsed elsewhere stay collapsed.
   useEffect(() => {
     setCollapsed(false);
-  }, [maxVisibleDepth]);
+  }, [collapseResetKey]);
+
+  // Open this family if the searched person is somewhere below it
+  useEffect(() => {
+    if (focus?.ancestorPaths.has(path)) setCollapsed(false);
+  }, [focus, path]);
 
   return (
     <div className="bg-main_background pt-4 md:pt-[1.625rem] last:-ml-[0.1875rem] last:pl-[0.1875rem]">
@@ -64,9 +93,15 @@ const TreeNode = ({
               </div>
             )}
             <div
+              data-tree-key={`${path}:${index}`}
               onClick={() => onMemberClick(data.id)}
-              className="p-2 flex gap-2 justify-between items-center text-sm z-10 md:text-base md:px-4 md:py-3 bg-field_color text-text_color border-2 border-text_color text-nowrap whitespace-nowrap rounded-lg cursor-pointer"
+              className={`relative p-2 flex gap-2 justify-between items-center text-sm z-10 md:text-base md:px-4 md:py-3 bg-field_color text-text_color border-2 border-text_color text-nowrap whitespace-nowrap rounded-lg cursor-pointer`}
             >
+              {/* Pulse ring for the picked person. A new key per pick remounts it, which
+                  restarts the CSS animation even when the same person is picked again. */}
+              {focus?.targetKey === `${path}:${index}` && (
+                <span key={focus.nonce} aria-hidden="true" className="tree-search-pulse absolute -inset-[2px] rounded-lg pointer-events-none" />
+              )}
               {data.gender === "Male" && <Male />}
               {data.gender === "Female" && <Female />}
               <span className="font-medium capitalize">
@@ -89,7 +124,7 @@ const TreeNode = ({
         )}
       </div>
       {hasNextGen && withinVisibleDepth && !collapsed && (
-        <TreeView data={node.next_gen} onMemberClick={onMemberClick} depth={depth + 1} maxVisibleDepth={maxVisibleDepth} />
+        <TreeView data={node.next_gen} onMemberClick={onMemberClick} depth={depth + 1} maxVisibleDepth={maxVisibleDepth} path={path} focus={focus} collapseResetKey={collapseResetKey} />
       )}
     </div>
   );
@@ -101,17 +136,33 @@ const TreeView = ({
   onMemberClick,
   depth,
   maxVisibleDepth,
+  path,
+  focus,
+  collapseResetKey,
 }: {
   data: any[];
   onMemberClick: (id: number) => void;
   depth: number;
   maxVisibleDepth: number;
+  /** Path of the parent node ("" at the root) */
+  path: string;
+  focus: TreeFocus | null;
+  collapseResetKey: number;
 }) => {
   return (
     <div className="ml-10 md:ml-20 first:ml-0">
       <div className="border-l-2 border-text_color">
         {data.map((node: any, index: number) => (
-          <TreeNode key={index} node={node} onMemberClick={onMemberClick} depth={depth} maxVisibleDepth={maxVisibleDepth} />
+          <TreeNode
+            key={index}
+            node={node}
+            onMemberClick={onMemberClick}
+            depth={depth}
+            maxVisibleDepth={maxVisibleDepth}
+            path={path ? `${path}.${index}` : String(index)}
+            focus={focus}
+            collapseResetKey={collapseResetKey}
+          />
         ))}
       </div>
     </div>
@@ -121,15 +172,43 @@ const TreeView = ({
 interface FetchFamilyTreeProps {
   data: any[] | null;
   onMemberClick: (id: number) => void;
+  /** Search result to reveal, scroll to and highlight */
+  focus?: TreeFocus | null;
 }
 
-export default function FetchFamilyTree({ data, onMemberClick }: FetchFamilyTreeProps) {
-  const maxDepth = getMaxDepth(data);
+// Memoised: the page re-renders for things like opening the side panel, which must not
+// re-render the whole tree. It only re-renders when data, focus or the handler change.
+const FetchFamilyTree = memo(function FetchFamilyTree({ data, onMemberClick, focus = null }: FetchFamilyTreeProps) {
+  const maxDepth = useMemo(() => getMaxDepth(data), [data]);
   const [visibleGenerations, setVisibleGenerations] = useState(maxDepth || 1);
+  // Bumped by the Prev/Next buttons and new data to clear manual collapses (see TreeNode)
+  const [collapseResetKey, setCollapseResetKey] = useState(0);
 
   useEffect(() => {
-    setVisibleGenerations(getMaxDepth(data) || 1);
-  }, [data]);
+    setVisibleGenerations(maxDepth || 1);
+    setCollapseResetKey((k) => k + 1);
+  }, [maxDepth, data]);
+
+  const changeGenerations = (next: number) => {
+    setVisibleGenerations(next);
+    setCollapseResetKey((k) => k + 1);
+  };
+
+  // Bring the searched person into view: show enough generations, let the ancestors
+  // un-collapse (TreeNode effect), then scroll the box to the middle of the screen.
+  useEffect(() => {
+    if (!focus) return;
+    setVisibleGenerations((g) => Math.max(g, focus.depth));
+    // On md+ the side panel sits beside the tree and animates its width closed over
+    // 500ms, so wait for it to finish or the centring is computed for the narrower tree.
+    // On mobile the panel overlays the tree, so a frame for the new nodes is enough.
+    const isSidePanelInline = window.matchMedia('(min-width: 768px)').matches;
+    const timer = setTimeout(() => {
+      const el = document.querySelector(`[data-tree-key="${focus.targetKey}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }, isSidePanelInline ? 520 : 60);
+    return () => clearTimeout(timer);
+  }, [focus]);
 
   if (!data || data.length === 0) {
     return <div className="text-center text-text_color p-10">No data available.</div>;
@@ -138,14 +217,14 @@ export default function FetchFamilyTree({ data, onMemberClick }: FetchFamilyTree
   return (
     <>
       <div className="flex">
-        <TreeView data={data} onMemberClick={onMemberClick} depth={1} maxVisibleDepth={visibleGenerations} />
+        <TreeView data={data} onMemberClick={onMemberClick} depth={1} maxVisibleDepth={visibleGenerations} path="" focus={focus} collapseResetKey={collapseResetKey} />
         <div className="pr-6"></div>
       </div>
       <div className="pb-24 md:pb-18"></div>
       <div className="fixed inset-x-0 bottom-0 md:inset-x-auto md:right-4 md:bottom-4 z-20 flex items-center justify-between md:justify-center gap-3 w-full md:w-auto px-4 py-3 md:p-1.5 border-t-2 md:border-2 border-text_color bg-field_color md:rounded-lg md:shadow-lg cursor-default">
         <button
           type="button"
-          onClick={() => setVisibleGenerations((g) => Math.max(1, g - 1))}
+          onClick={() => changeGenerations(Math.max(1, visibleGenerations - 1))}
           disabled={visibleGenerations <= 1}
           className="flex-none px-3 py-1.5 text-sm font-medium rounded-lg border-2 border-text_color text-text_color bg-main_background disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
@@ -156,7 +235,7 @@ export default function FetchFamilyTree({ data, onMemberClick }: FetchFamilyTree
         </span>
         <button
           type="button"
-          onClick={() => setVisibleGenerations((g) => Math.min(maxDepth, g + 1))}
+          onClick={() => changeGenerations(Math.min(maxDepth, visibleGenerations + 1))}
           disabled={visibleGenerations >= maxDepth}
           className="flex-none px-3 py-1.5 text-sm font-medium rounded-lg border-2 border-text_color text-text_color bg-main_background disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
@@ -165,4 +244,6 @@ export default function FetchFamilyTree({ data, onMemberClick }: FetchFamilyTree
       </div>
     </>
   );
-}
+});
+
+export default FetchFamilyTree;

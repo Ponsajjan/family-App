@@ -45,9 +45,11 @@ export async function fetchMemberListData(
         page: number;
         limit: number;
         lastLetterId?: string;
+        /** Only list verified members (e.g. the family tree, which only shows verified people) */
+        verifiedOnly?: boolean;
     }
 ): Promise<{ data: Array<Member | LetterHeader>; totalCount: number }> {
-    const { forType, gender, descendant, showCousin, excludeId, searchQuery, page, limit, lastLetterId = "" } = options;
+    const { forType, gender, descendant, showCousin, excludeId, searchQuery, page, limit, lastLetterId = "", verifiedOnly = false } = options;
 
     // Calculate skip with one extra item for letter detection
     const baseSkip = (page - 1) * limit;
@@ -61,6 +63,7 @@ export async function fetchMemberListData(
     // applies the search filter itself so it can paginate across the priority groups.
     const baseWhere: any = {
         authId: authId,
+        ...(verifiedOnly && { verified: true }),
     };
 
     // id tiebreaker keeps offset pagination stable when names are equal

@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
   const gender = searchParams.get("gender");
   const descendant = searchParams.get("descendant");
   const showCousin = searchParams.get("showCousin") === "true"; // Parse to boolean
+  const verifiedOnly = searchParams.get("verifiedOnly") === "true";
   const page = parseInt(searchParams.get("page") || "1"); // Current page
   const limit = parseInt(searchParams.get("limit") || "50"); // Page size
   const lastLetterId = searchParams.get("lastLetterId") || "";
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest) {
       gender,
       descendant,
       showCousin,
+      verifiedOnly,
       excludeId,
       searchQuery,
       page,

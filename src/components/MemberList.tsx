@@ -69,6 +69,8 @@ interface MemberListProps {
   // (e.g. the relationship page switching between Person 1 and Person 2) make the next
   // keystroke replace the previous query instead of appending to it.
   focusSearchKey?: string | number;
+  /** Only list verified members (used by the family tree, which only shows verified people) */
+  verifiedOnly?: boolean;
 }
 
 export default function MemberList({
@@ -81,6 +83,7 @@ export default function MemberList({
   getSelectedValues,
   multiselect,
   focusSearchKey,
+  verifiedOnly = false,
 }: MemberListProps) {
   const toast = useToast();
   const [members, setMembers] = useState<Member[]>([]);
@@ -204,7 +207,7 @@ export default function MemberList({
 
         const excludeIdSet = [...new Set(params.excludeId || [])];
         const response = await appFetch(
-          `/api?search=${encodeURIComponent(params.search)}&page=${params.page}&limit=${params.limit}&for=${params.type}&gender=${params.gender}&excludeId=${excludeIdSet}&descendant=${params.descendant}&showCousin=${params.showCousin}`,
+          `/api?search=${encodeURIComponent(params.search)}&page=${params.page}&limit=${params.limit}&for=${params.type}&gender=${params.gender}&excludeId=${excludeIdSet}&descendant=${params.descendant}&showCousin=${params.showCousin}${verifiedOnly ? '&verifiedOnly=true' : ''}`,
           {
             method: 'GET',
             headers: {
@@ -290,7 +293,7 @@ export default function MemberList({
       try {
         const excludeIdSet = [...new Set(params.excludeId || [])];
         const res = await appFetch(
-          `/api/auth/versionCheck/memberList?search=${encodeURIComponent(params.search)}&limit=${params.limit}&for=${params.type}&gender=${params.gender}&excludeId=${excludeIdSet}&descendant=${params.descendant}&showCousin=${params.showCousin}&version=${encodeURIComponent(currentVersion)}`
+          `/api/auth/versionCheck/memberList?search=${encodeURIComponent(params.search)}&limit=${params.limit}&for=${params.type}&gender=${params.gender}&excludeId=${excludeIdSet}&descendant=${params.descendant}&showCousin=${params.showCousin}${verifiedOnly ? '&verifiedOnly=true' : ''}&version=${encodeURIComponent(currentVersion)}`
         );
         if (res.ok) {
           const result = await res.json();
@@ -377,7 +380,8 @@ export default function MemberList({
           </div>
         </div>
         <ul className="py-2 px-3 flex gap-2 flex-nowrap overflow-x-auto scroll-stable">
-          {appliedFilters?.map((item, index) => (
+          {/* A verified-only list replaces its type filter (e.g. "All Members") with this one */}
+          {(verifiedOnly ? ['Verified Members'] : appliedFilters)?.map((item, index) => (
             <li key={index} className="py-1 pl-1 pr-4 text-xs border border-border_color bg-field_color rounded-full flex gap-1 items-center justify-between h-fit lg:h-auto">
               <FilterSelect />
               <span>{item}</span>

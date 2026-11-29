@@ -14,6 +14,7 @@ export async function GET(request: NextRequest) {
     const gender = searchParams.get("gender");
     const descendant = searchParams.get("descendant");
     const showCousin = searchParams.get("showCousin") === "true";
+    const verifiedOnly = searchParams.get("verifiedOnly") === "true";
     const limit = parseInt(searchParams.get("limit") || "50");
     const clientVersion = searchParams.get("version");
 
@@ -53,6 +54,7 @@ export async function GET(request: NextRequest) {
             gender,
             descendant,
             showCousin,
+            verifiedOnly,
             excludeId,
             searchQuery,
             page: 1,
