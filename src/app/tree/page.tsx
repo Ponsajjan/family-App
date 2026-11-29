@@ -124,7 +124,7 @@ export default function FamilyTreePage() {
     if (!node) {
       // The list only offers verified members, so a miss means they aren't linked into the
       // tree (no parent/partner connection to the main line) or the chart hasn't been rebuilt
-      toast?.show(`${name} isn't in the family tree yet. They may not be linked to the family, or the chart needs updating.`, 'error', 5000);
+      toast?.show(`${name} isn't in the family tree yet. They may not be linked to the family, or the chart needs updating.`, 'error', 8000);
       return;
     }
     // A new object (and nonce) per pick, so picking the same person scrolls and pulses again

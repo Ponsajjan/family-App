@@ -368,6 +368,7 @@ export default function Relatives() {
           <Details showDetails={showDetails} showMember={showMember} openDetails={setShowSidePanel} />
           <FilterPanel
             showFilters={showFilters}
+            isOpen={showSidePanel}
             onClose={() => setShowSidePanel(false)}
             onApply={handleApplyFilters}
             currentFilters={filters}

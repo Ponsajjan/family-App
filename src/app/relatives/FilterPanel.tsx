@@ -12,6 +12,8 @@ import Checkbox from '@/components/CheckBox';
 
 interface FilterPanelProps {
   showFilters: boolean;
+  /** Whether the side panel itself is open; unapplied edits are discarded each time it opens */
+  isOpen: boolean;
   onClose: () => void;
   onApply: (filters: any) => void;
   currentFilters: any;
@@ -53,7 +55,7 @@ const INITIAL_FIELD_REQUEST_IDS: Record<PaginatedFieldKey, number> = {
   city: 0,
 };
 
-export default function FilterPanel({ showFilters, onClose, onApply, currentFilters }: FilterPanelProps) {
+export default function FilterPanel({ showFilters, isOpen, onClose, onApply, currentFilters }: FilterPanelProps) {
   const [filters, setFilters] = useState(currentFilters);
 
   // Families currently aggregated for this session (multi login). Accounts are
@@ -110,12 +112,15 @@ export default function FilterPanel({ showFilters, onClose, onApply, currentFilt
   const fieldRequestIdRef = useRef<Record<PaginatedFieldKey, number>>({ ...INITIAL_FIELD_REQUEST_IDS });
   const initialRequestIdRef = useRef(0);
 
-  // Sync filters with currentFilters when the panel becomes visible
+  // Each time the panel opens on the filters, start from the applied filters, so choices
+  // made but not applied before closing are discarded. Closing the side panel leaves
+  // `showFilters` on, so `isOpen` is what changes on reopen. Resetting on open (not on
+  // close) keeps the content unchanged while the panel slides shut.
   useEffect(() => {
-    if (showFilters) {
+    if (showFilters && isOpen) {
       setFilters(currentFilters);
     }
-  }, [showFilters, currentFilters]);
+  }, [showFilters, isOpen, currentFilters]);
 
   const fetchInitialOptions = useCallback(async () => {
     const requestId = ++initialRequestIdRef.current;

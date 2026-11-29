@@ -59,13 +59,15 @@ function validateYears(f: TimelineFilterValues): string {
 
 interface TimelineFilterPanelProps {
   showFilters: boolean;
+  /** Whether the side panel itself is open; unapplied edits are discarded each time it opens */
+  isOpen: boolean;
   onClose: () => void;
   onApply: (filters: TimelineFilterValues) => void;
   currentFilters: TimelineFilterValues;
 }
 
 /** Side-panel filter for the timeline, laid out like the Relatives filter panel. */
-export default function TimelineFilterPanel({ showFilters, onClose, onApply, currentFilters }: TimelineFilterPanelProps) {
+export default function TimelineFilterPanel({ showFilters, isOpen, onClose, onApply, currentFilters }: TimelineFilterPanelProps) {
   // Edits stay local until "Apply Filters", like the Relatives panel
   const [draft, setDraft] = useState<TimelineFilterValues>(currentFilters);
   const [yearError, setYearError] = useState('');
@@ -91,12 +93,16 @@ export default function TimelineFilterPanel({ showFilters, onClose, onApply, cur
     });
   };
 
+  // Each time the panel opens on the filters, start from the applied filters, so choices
+  // made but not applied before closing are discarded (closing leaves `showFilters` on,
+  // so `isOpen` is what changes on reopen). Resetting on open keeps the content steady
+  // while the panel slides shut.
   useEffect(() => {
-    if (showFilters) {
+    if (showFilters && isOpen) {
       setDraft(currentFilters);
       setYearError('');
     }
-  }, [showFilters, currentFilters]);
+  }, [showFilters, isOpen, currentFilters]);
 
   if (!showFilters) return null;
 

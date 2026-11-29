@@ -241,6 +241,7 @@ export default function TimelinePage() {
           <Details showDetails={showDetails} showMember={showMember} openDetails={setShowSidePanel} />
           <TimelineFilterPanel
             showFilters={showFilters}
+            isOpen={showSidePanel}
             onClose={() => setShowSidePanel(false)}
             onApply={applyFilters}
             currentFilters={filters}
