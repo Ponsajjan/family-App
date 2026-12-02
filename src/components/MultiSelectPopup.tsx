@@ -70,7 +70,7 @@ export default function MultiSelectPopup({ label, options, values, onChange, cla
                     aria-haspopup="dialog"
                     aria-expanded={isOpen}
                     aria-label={`Select ${label}${values.length > 0 ? `, ${values.length} selected` : ''}`}
-                    className="w-full p-1.5 pr-10 border border-border_color rounded-md bg-field_color text-sm focus-within:border-border_active outline-none cursor-pointer flex flex-wrap items-center gap-1.5 min-h-[38px]"
+                    className="w-full p-1.5 pr-10 border border-border_color rounded-md bg-field_color text-sm focus-within:border-border_active outline-none cursor-pointer flex flex-wrap items-center gap-1.5 min-h-[2.375rem]"
                     onClick={() => setIsOpen(true)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsOpen(true); } }}
                 >
@@ -82,7 +82,7 @@ export default function MultiSelectPopup({ label, options, values, onChange, cla
                                 key={opt}
                                 className="flex items-center gap-1 pl-2 pr-1 py-1 bg-main_background border border-border_color rounded-md text-xs font-medium truncate max-w-full shadow-sm"
                             >
-                                <span className="truncate max-w-[150px]">{opt}</span>
+                                <span className="truncate max-w-[9.375rem]">{opt}</span>
                                 <div
                                     role="button"
                                     tabIndex={0}

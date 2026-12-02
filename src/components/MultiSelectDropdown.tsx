@@ -55,7 +55,7 @@ export default function MultiSelectDropdown({ label, options, values, onChange, 
                     aria-haspopup="listbox"
                     aria-expanded={isOpen}
                     aria-label={`${label}: ${displayValue}`}
-                    className="w-full p-2 pr-12 border border-border_color rounded-md bg-field_color text-sm focus-within:border-border_active outline-none cursor-pointer flex items-center min-h-[38px]"
+                    className="w-full p-2 pr-12 border border-border_color rounded-md bg-field_color text-sm focus-within:border-border_active outline-none cursor-pointer flex items-center min-h-[2.375rem]"
                     onClick={() => setIsOpen(!isOpen)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsOpen(!isOpen); } }}
                 >

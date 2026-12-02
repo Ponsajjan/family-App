@@ -67,7 +67,7 @@ export default function SingleSelectPopup({ label, placeholder, options, value, 
                     aria-expanded={isOpen}
                     aria-disabled={disabled || noOptions}
                     aria-label={`Select ${label}${value ? `, selected: ${value}` : ''}`}
-                    className={`w-full p-2 pr-12 border border-border_color rounded-md bg-field_color text-sm focus-within:border-border_active outline-none flex items-center min-h-[38px] ${disabled ? 'bg-field_hover/35 cursor-not-allowed' : noOptions ? 'bg-field_hover/35 cursor-not-allowed' : 'cursor-pointer'}`}
+                    className={`w-full p-2 pr-12 border border-border_color rounded-md bg-field_color text-sm focus-within:border-border_active outline-none flex items-center min-h-[2.375rem] ${disabled ? 'bg-field_hover/35 cursor-not-allowed' : noOptions ? 'bg-field_hover/35 cursor-not-allowed' : 'cursor-pointer'}`}
                     onClick={() => !disabled && (loading || options.length > 0) && setIsOpen(true)}
                     onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !disabled && (loading || options.length > 0)) { e.preventDefault(); setIsOpen(true); } }}
                 >

@@ -268,7 +268,7 @@ export default function Relatives() {
           >
             <Filter />
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-border_active text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+              <span className="absolute -top-1.5 -right-1.5 bg-border_active text-white text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full min-w-[1.125rem] text-center">
                 {activeFilterCount}
               </span>
             )}

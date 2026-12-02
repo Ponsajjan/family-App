@@ -100,7 +100,7 @@ const TreeNode = ({
               {/* Pulse ring for the picked person. A new key per pick remounts it, which
                   restarts the CSS animation even when the same person is picked again. */}
               {focus?.targetKey === `${path}:${index}` && (
-                <span key={focus.nonce} aria-hidden="true" className="tree-search-pulse absolute -inset-[2px] rounded-lg pointer-events-none" />
+                <span key={focus.nonce} aria-hidden="true" className="tree-search-pulse absolute -inset-[0.125rem] rounded-lg pointer-events-none" />
               )}
               {data.gender === "Male" && <Male />}
               {data.gender === "Female" && <Female />}

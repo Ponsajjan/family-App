@@ -120,7 +120,7 @@ export const ChoosePopup = ({
                             {showWarning && account.hasChanges && (
                                 <span className="relative flex justify-center items-center h-2.5 w-2.5 mr-3">
                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-black opacity-75"></span>
-                                    <span className="absolute inline-flex rounded-full h-2.5 w-2.5 bg-black shadow-[0_0_8px_rgba(0,0,0,0.6)]"></span>
+                                    <span className="absolute inline-flex rounded-full h-2.5 w-2.5 bg-black shadow-[0_0_0.5rem_rgba(0,0,0,0.6)]"></span>
                                 </span>
                             )}
                         </div>

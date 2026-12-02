@@ -32,7 +32,7 @@ function TimelineEventCard({ event, onClick }: { event: TimelineEvent; onClick: 
   const label = isBirth ? 'Born' : 'Passed away';
 
   return (
-    <li className="relative ml-5 md:ml-6 border-l-2 border-border_color pl-6 pt-2 pb-1 pr-3">
+    <li className="relative ml-5 md:ml-6 border-l-2 border-border_color pl-5 pt-2 pb-1 pr-3">
       {/* Dot on the timeline line */}
       <span
         aria-hidden="true"
@@ -187,7 +187,7 @@ export default function TimelinePage() {
           >
             <Filter />
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-border_active text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+              <span className="absolute -top-1.5 -right-1.5 bg-border_active text-white text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full min-w-[1.125rem] text-center">
                 {activeFilterCount}
               </span>
             )}
