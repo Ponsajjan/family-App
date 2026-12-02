@@ -239,7 +239,7 @@ export default function TimelineFilterPanel({ showFilters, isOpen, onClose, onAp
         {/* Same note style as the Relatives filter panel */}
         <div className="text-xs text-text_color/60 mt-6 flex items-center gap-1" role="note">
           <span aria-hidden="true" className="shrink-0"><Info /></span>
-          <span>The timeline only lists verified members with a Birth / Death year included.</span>
+          <span>The timeline only lists members with a Birth / Death year included.</span>
         </div>
       </div>
 
