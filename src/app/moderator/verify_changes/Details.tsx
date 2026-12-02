@@ -7,10 +7,7 @@ import { Approved, CloseIcon, NavIconVerified, Rejected, Warning } from '@/utils
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { appFetch } from "@/utils/appFetch";
-import { useDispatch, useSelector } from 'react-redux';
-import { RootState } from '@/store';
-import { updateAccountIssues } from '@/store/slices/termsSlice';
-import { useSWRConfig } from 'swr';
+import { useRefreshModeratorStats } from '@/utils/useRefreshModeratorStats';
 
 const ChangeRequestView = ({
   showDetailsFor,
@@ -29,16 +26,14 @@ const ChangeRequestView = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const router = useRouter();
   const toast = useToast();
-  const { mutate } = useSWRConfig();
   const { logout } = useAuth();
-  const dispatch = useDispatch();
-  const { anyOtherAccountHasIssues } = useSelector((state: RootState) => state.terms);
+  const refreshModeratorStats = useRefreshModeratorStats();
 
   // Latest props/state, read by the delayed removal so it never acts on values
   // captured at click time.
-  const latestRef = useRef({ showDetailsFor, currentDetailIndex, changeList, anyOtherAccountHasIssues });
+  const latestRef = useRef({ showDetailsFor, currentDetailIndex, changeList });
   useEffect(() => {
-    latestRef.current = { showDetailsFor, currentDetailIndex, changeList, anyOtherAccountHasIssues };
+    latestRef.current = { showDetailsFor, currentDetailIndex, changeList };
   });
 
   const removalTimerRef = useRef<number | null>(null);
@@ -46,7 +41,7 @@ const ChangeRequestView = ({
 
   // Remove the handled request (by id) and move to the next one
   const processRequestRemoval = (requestId: number, forMemberId: number) => {
-    const { showDetailsFor, currentDetailIndex, changeList, anyOtherAccountHasIssues } = latestRef.current;
+    const { showDetailsFor, currentDetailIndex, changeList } = latestRef.current;
     const updatedRequests = (showDetailsFor || []).filter((req: any) => req.id !== requestId);
 
     setShowDetailsFor(updatedRequests);
@@ -55,12 +50,6 @@ const ChangeRequestView = ({
     if (updatedRequests.length === 0) {
       const updatedChangeList = changeList.filter((item: any) => item.id !== forMemberId);
       setChangeList(updatedChangeList);
-      if (updatedChangeList.length === 0) {
-        dispatch(updateAccountIssues({
-          hasChanges: false,
-          anyOtherAccountHasIssues: anyOtherAccountHasIssues
-        }));
-      }
       setShowDetails(false);
     }
     // Adjust index if we removed the last item
@@ -101,6 +90,8 @@ const ChangeRequestView = ({
   useEffect(() => {
     if (!currentRequestId) return;
 
+    // Ignore responses for a request that is no longer selected (fast switching).
+    let ignore = false;
     const fetchChangeDetails = async () => {
       setLoading(true);
       setError(null);
@@ -111,20 +102,23 @@ const ChangeRequestView = ({
           throw new Error(errorData.error || "Failed to fetch change details");
         }
         const result = await res.json();
+        if (ignore) return;
         if (result.data) {
           setData(result.data);
           setDisableButton(false);
           setRequestStatus('pending');
         }
       } catch (err: any) {
+        if (ignore) return;
         console.error("[ChangeRequestView] Fetch failed:", err);
         setError(err.message);
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
 
     fetchChangeDetails();
+    return () => { ignore = true; };
   }, [currentRequestId, setDisableButton]);
 
 
@@ -186,7 +180,7 @@ const ChangeRequestView = ({
       setRequestStatus('approved');
       scheduleRequestRemoval(requestId);
       removalScheduled = true;
-      mutate('/api/moderator', undefined, { revalidate: true });
+      refreshModeratorStats();
 
     } catch (error: any) {
       console.error("error", error);
@@ -237,7 +231,7 @@ const ChangeRequestView = ({
       toast?.show(result.message || "Change verification rejected", "success", 5000);
       setActionError(null);
       setRequestStatus('rejected');
-      mutate('/api/moderator', undefined, { revalidate: true });
+      refreshModeratorStats();
 
       // Show status for 2 second before removing
       scheduleRequestRemoval(requestId);

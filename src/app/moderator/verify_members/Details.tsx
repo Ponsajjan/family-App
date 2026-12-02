@@ -10,10 +10,7 @@ import { CloseIcon, Condolences, Female2, Info, Male2, Verified } from '@/utils/
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { appFetch } from "@/utils/appFetch";
-import { useDispatch, useSelector } from 'react-redux';
-import { RootState } from '@/store';
-import { updateAccountIssues } from '@/store/slices/termsSlice';
-import { useSWRConfig } from 'swr';
+import { useRefreshModeratorStats } from '@/utils/useRefreshModeratorStats';
 
 export default function NewMemberDetails({
     showDetailsFor,
@@ -27,10 +24,8 @@ export default function NewMemberDetails({
 }: any) {
     const toast = useToast();
     const router = useRouter();
-    const { mutate } = useSWRConfig();
     const { logout } = useAuth();
-    const dispatch = useDispatch();
-    const { anyOtherAccountHasIssues } = useSelector((state: RootState) => state.terms);
+    const refreshModeratorStats = useRefreshModeratorStats();
     const [data, setData] = useState<any>(null);
     const [loadingDetails, setLoadingDetails] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -39,6 +34,8 @@ export default function NewMemberDetails({
     useEffect(() => {
         if (!showDetailsFor.id) return;
 
+        // Ignore responses for a member that is no longer selected (fast switching).
+        let ignore = false;
         const fetchMemberDetails = async () => {
             setLoadingDetails(true);
             setError(null);
@@ -49,19 +46,22 @@ export default function NewMemberDetails({
                     throw new Error(errorData.error || "Failed to fetch member details");
                 }
                 const result = await res.json();
+                if (ignore) return;
                 if (result.data) {
                     setData(result.data);
                     setDeleted(false);
                 }
             } catch (err: any) {
+                if (ignore) return;
                 console.error("[NewMemberDetails] Fetch failed:", err);
                 setError(err.message);
             } finally {
-                setLoadingDetails(false);
+                if (!ignore) setLoadingDetails(false);
             }
         };
 
         fetchMemberDetails();
+        return () => { ignore = true; };
     }, [showDetailsFor.id]);
 
 
@@ -117,12 +117,6 @@ export default function NewMemberDetails({
             if (shouldRemove) {
                 const updatedData = members.filter((item: any) => item.id !== memberId);
                 setMembers(updatedData);
-                if (updatedData.length === 0) {
-                    dispatch(updateAccountIssues({
-                        hasChanges: false,
-                        anyOtherAccountHasIssues: anyOtherAccountHasIssues
-                    }));
-                }
             } else if (shouldAdd) {
                 setMembers((prev: any) => {
                     const exists = prev.some((item: any) => item.id === memberId);
@@ -139,7 +133,7 @@ export default function NewMemberDetails({
                 );
                 setMembers(updatedData);
             }
-            mutate('/api/moderator', undefined, { revalidate: true });
+            refreshModeratorStats();
         } catch (error: any) {
             console.error("Error verifying member:", error);
             toast?.show(error.message || "An error occurred. Please try again.", "error", 5000);
@@ -181,14 +175,8 @@ export default function NewMemberDetails({
                 (item: any) => item.id !== memberId
             );
             setMembers(updatedData);
-            if (updatedData.length === 0) {
-                dispatch(updateAccountIssues({
-                    hasChanges: false,
-                    anyOtherAccountHasIssues: anyOtherAccountHasIssues
-                }));
-            }
             setDeleted(true);
-            mutate('/api/moderator', undefined, { revalidate: true });
+            refreshModeratorStats();
         } catch (error: any) {
             console.error("Error submitting form:", error);
             toast?.show(error.message || "An error occurred. Please try again.", "error", 5000);

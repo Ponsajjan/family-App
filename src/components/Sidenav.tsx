@@ -9,7 +9,8 @@ import { RootState } from "@/store";
 
 export default function Sidenav() {
     const [showNav, setShowNav] = useState(false);
-    const { anyAccountHasIssues } = useSelector((state: RootState) => state.terms);
+    const { anyAccountHasIssues, moderatorStatsFetching } = useSelector((state: RootState) => state.terms);
+    const statsFetching = moderatorStatsFetching > 0;
 
     const closeNav = () => {
         setShowNav(false);
@@ -48,7 +49,7 @@ export default function Sidenav() {
                         <NavLink linkName="Kinship" link="relationship" onClick={closeNav} />
                         <NavLink linkName="Timeline" link="timeline" onClick={closeNav} />
                         <NavLink linkName="Add/Edit" link="add_edit" onClick={closeNav} />
-                        <NavLink linkName="Moderator" link="moderator" onClick={closeNav} showDot={anyAccountHasIssues} />
+                        <NavLink linkName="Moderator" link="moderator" onClick={closeNav} showDot={anyAccountHasIssues || statsFetching} dotPulsing={statsFetching} />
                         <span className="border-t border-border_color pt-2 mt-6 block mx-4" aria-hidden="true"></span>
                         <NavLink linkName="Terms" link="terms" onClick={closeNav} />
                     </div>
@@ -58,7 +59,7 @@ export default function Sidenav() {
     );
 }
 
-export function NavLink({ link, linkName, onClick, showDot }: { link: string, linkName: string, onClick: () => void, showDot?: boolean }) {
+export function NavLink({ link, linkName, onClick, showDot, dotPulsing }: { link: string, linkName: string, onClick: () => void, showDot?: boolean, dotPulsing?: boolean }) {
     const pathName = usePathname();
     const href = `/${link}`.replace("//", "/");
     const isActive = pathName.split('/')[1] === link;
@@ -82,7 +83,10 @@ export function NavLink({ link, linkName, onClick, showDot }: { link: string, li
                 {linkName === 'Moderator' && <Moderator />}
                 {linkName === 'Terms' && <Terms />}
                 {linkName === 'Moderator' && showDot && (
-                    <span className="absolute bottom-0.5 -right-0.5 flex h-2.5 w-2.5 border rounded-full" aria-label="Has pending items">
+                    <span
+                        className={`absolute bottom-0.5 -right-0.5 flex h-2.5 w-2.5 border rounded-full ${dotPulsing ? 'animate-[pulse_2.5s_cubic-bezier(0.4,0,0.6,1)_infinite]' : ''}`}
+                        aria-label={dotPulsing ? "Checking pending items" : "Has pending items"}
+                    >
                         <span className="absolute inline-flex h-full w-full rounded-full bg-black"></span>
                     </span>
                 )}

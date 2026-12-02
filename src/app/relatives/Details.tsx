@@ -3,7 +3,7 @@ import Container from '@/components/Container';
 import { CloseIcon } from '@/utils/Icons';
 import Loading from '@/components/Loading';
 import MemberDetails from '@/components/MemberDetails';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { appFetch } from '@/utils/appFetch';
 import { useEffect } from 'react';
 
@@ -15,13 +15,16 @@ export default function Details({ showDetails, showMember, openDetails }: any) {
     data: swrResult,
     error,
     isLoading: loadingDetails,
-    mutate
   } = useSWR(url);
+  // Global mutate with an explicit key: the bound `mutate` from useSWR always writes to the
+  // *current* key, so a late version-check response would overwrite another member's cache.
+  const { mutate: globalMutate } = useSWRConfig();
 
   useEffect(() => {
     if (!showDetails) return;
     // Only check version if data is present at the moment showMember changes (from SWR cache)
     if (swrResult?._version && showMember) {
+      const checkedUrl = url;
       const checkMemberVersion = async () => {
         const currentVersion = JSON.stringify(swrResult._version);
 
@@ -29,11 +32,11 @@ export default function Details({ showDetails, showMember, openDetails }: any) {
           const res = await appFetch(`/api/auth/versionCheck/member?memberId=${showMember}&version=${encodeURIComponent(currentVersion)}`);
           if (res.ok) {
             const result = await res.json();
-            if (result.mismatch) {
+            if (result.mismatch && checkedUrl) {
               console.log(`[VersionCheck] Stale details detected for member ${showMember}. Updating...`);
               const { clearPWACaches } = await import("@/utils/pwaCache");
               await clearPWACaches();
-              await mutate(result.data, false);
+              await globalMutate(checkedUrl, result.data, false);
             }
           }
         } catch (err) {
@@ -42,7 +45,7 @@ export default function Details({ showDetails, showMember, openDetails }: any) {
       };
       checkMemberVersion();
     }
-  }, [showDetails, showMember, mutate]);
+  }, [showDetails, showMember, url, globalMutate]);
 
   if (!showDetails) {
     return null;

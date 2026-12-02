@@ -122,8 +122,8 @@ export default function VerifyMember() {
       } finally {
         if (requestId === requestIdRef.current) {
           setLoadingList(false);
+          setIsFetching(false);
         }
-        setIsFetching(false);
       }
     };
 

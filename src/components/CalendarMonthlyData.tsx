@@ -77,17 +77,19 @@ export default function CalendarMonthlyData({ eventDatesValue, month, year, toda
                   className="flex items-center bg-field_color text-text_color border border-l-4 border-border_color rounded-md min-h-[3.75rem] cursor-pointer"
                 >
                   {item.hasDate ? (
-                    <div className={`border-t border-dashed ${title === "Earlier This Month" ? 'opacity-60' : ''} border-text_color w-14 ml-2 mr-3`} aria-hidden="true">
-                      <div className="flex flex-col border border-text_color rounded-b-sm">
-                        <span className="text-[0.5625rem] font-semibold border-b bg-text_color border-text_color text-center text-field_color">
-                          {format(displayDate, 'EEE').toUpperCase()}
-                        </span>
-                        <span className="text-center font-semibold leading-5 py-0.5">{date.getDate()}</span>
+                    <div className="px-3">
+                      <div className={`border-t border-dashed ${title === "Earlier This Month" ? 'opacity-60' : ''} border-text_color w-12`} aria-hidden="true">
+                        <div className="flex flex-col border border-text_color rounded-b-sm">
+                          <span className="text-[0.5625rem] font-semibold border-b bg-text_color border-text_color text-center text-field_color">
+                            {format(displayDate, 'EEE').toUpperCase()}
+                          </span>
+                          <span className="text-center font-semibold leading-5 py-0.5">{date.getDate()}</span>
+                        </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="w-14 ml-2 mr-3" aria-hidden="true">
-                      <div className={`flex justify-center ${title === "Earlier This Month" ? 'opacity-60' : ''} items-center`}>
+                    <div className="px-3">
+                      <div className={`flex justify-center ${title === "Earlier This Month" ? 'opacity-60' : ''} w-12 items-center`}>
                         <Deathday />
                       </div>
                     </div>

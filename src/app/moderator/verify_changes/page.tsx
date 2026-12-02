@@ -89,8 +89,8 @@ export default function NewMembers() {
       } finally {
         if (requestId === requestIdRef.current) {
           setLoadingList(false);
+          setIsFetching(false);
         }
-        setIsFetching(false);
       }
     };
 

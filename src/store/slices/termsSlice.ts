@@ -62,6 +62,10 @@ export interface TermsState {
   // Message from the most recent failed fetchTermsData (null when the last
   // fetch succeeded or none has run yet).
   error: string | null;
+  // Number of in-flight moderator stats refreshes from verify actions
+  // (useRefreshModeratorStats). A counter rather than a boolean so overlapping
+  // refreshes don't clear each other. > 0 → side nav dot pulses, moderator counts show "..".
+  moderatorStatsFetching: number;
 }
 
 // ─── Thunk ───────────────────────────────────────────────────────────────────
@@ -111,6 +115,7 @@ const initialState: TermsState = {
   latestRequestId: null,
   switchingAccount: false,
   error: null,
+  moderatorStatsFetching: 0,
 };
 
 const termsSlice = createSlice({
@@ -154,6 +159,13 @@ const termsSlice = createSlice({
     // next session on this device never sees the previous one's data.
     resetTerms() {
       return initialState;
+    },
+    moderatorStatsFetchStarted(state) {
+      state.moderatorStatsFetching += 1;
+    },
+    moderatorStatsFetchEnded(state) {
+      // Clamp: a fetch may end after resetTerms() zeroed the counter.
+      state.moderatorStatsFetching = Math.max(0, state.moderatorStatsFetching - 1);
     },
     updateAccountIssues(state, action: PayloadAction<{ hasChanges: boolean, anyOtherAccountHasIssues: boolean }>) {
       const { hasChanges, anyOtherAccountHasIssues } = action.payload;
@@ -213,6 +225,8 @@ export const {
   setChoosePopupAccounts,
   updateAccountIssues,
   resetTerms,
+  moderatorStatsFetchStarted,
+  moderatorStatsFetchEnded,
 } = termsSlice.actions;
 
 export default termsSlice.reducer;

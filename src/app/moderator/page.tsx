@@ -23,10 +23,14 @@ export default function ModeratorDashboard() {
     const { logout, storeLoginValues } = useAuth();
     const router = useRouter();
     const dispatch = useDispatch<AppDispatch>();
-    const { mainMemberName, chooseAccountPopup, isModerator, accounts, anyOtherAccountHasIssues, currentAuthId, switchingAccount } = useSelector((state: RootState) => state.terms);
+    const { mainMemberName, chooseAccountPopup, isModerator, accounts, anyOtherAccountHasIssues, currentAuthId, switchingAccount, moderatorStatsFetching } = useSelector((state: RootState) => state.terms);
 
     const url = '/api/moderator';
-    const { data, isLoading, mutate } = useSWR(url);
+    const { data, isLoading, isValidating, mutate } = useSWR(url);
+
+    // Show ".." whenever stats are being (re)fetched — by this page's SWR or by a
+    // verify action's refresh (useRefreshModeratorStats). Only the latter pulses the side nav dot.
+    const statsFetching = isLoading || isValidating || moderatorStatsFetching > 0;
 
     useEffect(() => {
         // Only check version if data is present on mount (from SWR cache)
@@ -233,13 +237,13 @@ export default function ModeratorDashboard() {
                 <LinkButtonOutline
                     linkto={`moderator/verify_members`}
                     className="w-full mb-4"
-                    buttonText={`Verify Members (${isLoading ? '..' : data?.unverifiedMembers ?? '..'})`}
+                    buttonText={`Verify Members (${statsFetching ? '..' : data?.unverifiedMembers ?? '..'})`}
                     disabled={disabledButtons || switchingAccount}
                 />
                 <LinkButtonOutline
                     linkto={`moderator/verify_changes`}
                     className="w-full mb-4"
-                    buttonText={`Verify Changes (${isLoading ? '..' : data?.pendingRequests ?? '..'})`}
+                    buttonText={`Verify Changes (${statsFetching ? '..' : data?.pendingRequests ?? '..'})`}
                     disabled={disabledButtons || switchingAccount}
                 />
                 <ButtonOutline
