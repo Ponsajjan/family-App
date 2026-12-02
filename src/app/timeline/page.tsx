@@ -29,7 +29,7 @@ function formatEventDate(event: TimelineEvent): string | null {
 function TimelineEventCard({ event, onClick }: { event: TimelineEvent; onClick: () => void }) {
   const isBirth = event.type === 'birth';
   const dateText = formatEventDate(event);
-  const label = isBirth ? 'Born' : 'Passed away';
+  const label = isBirth ? 'Born' : 'Died';
 
   return (
     <li className="relative ml-5 md:ml-6 border-l-2 border-border_color pl-5 pt-2 pb-1 pr-3">

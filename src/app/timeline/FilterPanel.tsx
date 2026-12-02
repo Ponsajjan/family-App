@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
-import { CloseIcon, ResetData } from '@/utils/Icons';
+import { CloseIcon, Info, ResetData } from '@/utils/Icons';
 import { ButtonSolid } from '@/components/Button';
 import RadioButton from '@/components/RadioButton';
 import Input from '@/components/Input';
@@ -235,6 +235,12 @@ export default function TimelineFilterPanel({ showFilters, isOpen, onClose, onAp
             </div>
           </>
         )}
+
+        {/* Same note style as the Relatives filter panel */}
+        <div className="text-xs text-text_color/60 mt-6 flex items-center gap-1" role="note">
+          <span aria-hidden="true" className="shrink-0"><Info /></span>
+          <span>The timeline only lists verified members with a Birth / Death year included.</span>
+        </div>
       </div>
 
       <div className="p-4 sticky bottom-0 z-20 bg-main_background border-t border-border_color">
