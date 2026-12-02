@@ -35,7 +35,7 @@ function OnDate({ events, onMemberClick }: { events: CalendarMonthlyEvent[], onM
                         aria-label={onMemberClick ? `View ${item.name} – ${eventTypeLabel}` : undefined}
                         className={`flex items-center bg-field_color text-text_color border border-l-4 border-border_color rounded-md min-h-[3.75rem] mb-2 ${onMemberClick ? 'cursor-pointer' : ''}`}
                     >
-                        <span className="p-2" aria-hidden="true">
+                        <span className="py-2 px-4" aria-hidden="true">
                             {item.type === 'birthday' ? <Birthday /> : <Deathday />}
                         </span>
                         <div className="w-full flex justify-between items-center">

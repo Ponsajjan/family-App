@@ -46,7 +46,7 @@ function TimelineEventCard({ event, onClick }: { event: TimelineEvent; onClick: 
         aria-label={`View ${event.name} – ${label}${dateText ? ` ${dateText}` : ''}`}
         className="flex items-center bg-field_color text-text_color border border-l-4 border-border_color rounded-md min-h-[3.75rem] cursor-pointer"
       >
-        <div className="w-14 ml-2 mr-3 flex justify-center items-center shrink-0" aria-hidden="true">
+        <div className="px-4 py-2 flex justify-center items-center shrink-0" aria-hidden="true">
           {isBirth ? <Birthday /> : <Deathday />}
         </div>
         <div className="w-full flex justify-between items-center py-2 min-w-0">
