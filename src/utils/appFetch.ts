@@ -17,7 +17,9 @@ export const appFetch = async (input: RequestInfo | URL, init?: RequestInit): Pr
 
   const contentType = response.headers.get('content-type');
   if (contentType && contentType.includes('text/html')) {
-    // If the service worker intercepted our API request and responded with the offline fallback HTML
+    // API routes only ever return JSON: an HTML response came from a proxy/host
+    // error page or a misconfigured host, not the API. (Not the service worker:
+    // its offline page is only used for page loads.)
     throw new Error(OFFLINE_MESSAGE);
   }
 

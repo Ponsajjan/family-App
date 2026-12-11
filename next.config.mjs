@@ -13,6 +13,34 @@ const withPWA = withPWAInit({
     disableDevLogs: true,
     runtimeCaching: [
       {
+        // Auth, version-check and push-setup responses must never come from
+        // the cache. The generic /api/ rule below falls back to the last
+        // cached response after 3s; for these that meant stale session
+        // answers, and a cached /api/auth/versionCheck/* answer could wrongly
+        // report "unchanged" (or a stale "mismatch") about on-screen data.
+        // Pages already keep their cached data when a version check fails,
+        // so offline viewing is unaffected. First match wins, so these rules
+        // must stay before the generic /api/ rule.
+        urlPattern: ({ url }) =>
+          url.pathname.startsWith("/api/auth/") ||
+          url.pathname.startsWith("/api/notifications/"),
+        handler: "NetworkOnly",
+      },
+      {
+        // Account list: always wait for the network (no timeout, so a slow
+        // server can't make it fall back to a stale list after adding or
+        // switching a login), but still fall back to the last cached list
+        // when the request fails outright (connected but no internet).
+        urlPattern: ({ url }) => url.pathname === "/api/terms",
+        handler: "NetworkFirst",
+        options: {
+          cacheName: "terms",
+          expiration: {
+            maxEntries: 1,
+          },
+        },
+      },
+      {
         urlPattern: ({ url }) => url.pathname.startsWith("/api/"),
         handler: "NetworkFirst",
         options: {

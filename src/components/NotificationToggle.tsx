@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import ToggleSwitch from './ToggleSwitch';
-import { Notification as NotificationIcon } from '@/utils/Icons';
+import { Spinner } from '@/utils/Icons';
 import { useToast } from './Toast';
 import {
     getPushNotificationStatus,
@@ -84,12 +84,19 @@ export default function NotificationToggle() {
                 <h2 className="text-xl flex items-center font-medium md:font-semibold">
                     Event Notifications
                 </h2>
-                <ToggleSwitch
-                    isActive={status === 'subscribed'}
-                    onChange={handleToggle}
-                    label="Toggle event notifications"
-                    className={busy || status === 'loading' ? 'opacity-55 cursor-wait' : ''}
-                />
+                {busy || status === 'loading' ? (
+                    // Same footprint as the switch (w-6 + mx-4) so the row doesn't shift.
+                    <span role="status" aria-label="Loading notification setting" className="mx-4 w-6 h-4 flex items-center justify-center fade-in-soft">
+                        <Spinner className="w-4 h-4" />
+                    </span>
+                ) : (
+                    <ToggleSwitch
+                        isActive={status === 'subscribed'}
+                        onChange={handleToggle}
+                        label="Toggle event notifications"
+                        className="fade-in-soft"
+                    />
+                )}
             </div>
             <p className="mt-2 opacity-65 text-sm">
                 Receive push notifications for birthdays and remembrances on their respective dates, for every account logged in on this device.
