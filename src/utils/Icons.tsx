@@ -1258,3 +1258,11 @@ export const TimelineIcon = () => {
         </svg>
     )
 }
+
+export const BusinessIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="#000000">
+            <path d="M3 3h1.5v16.5H21V21H3V3zm4 10h2.5v5H7v-5zm4.25-4h2.5v9h-2.5V9zm4.25 2.5H18V18h-2.5v-6.5zM16.6 3.6l1.06 1.06-4.1 4.1-2.5-2.5-3.53 3.53L6.47 8.73l4.6-4.6 2.5 2.5 3.03-3.03z" />
+        </svg>
+    )
+}
