@@ -20,11 +20,11 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Endpoint is required" }, { status: 400 });
         }
 
-        const subscription = await prisma.pushSubscription.findUnique({
-            where: { endpoint_authId: { endpoint, authId } },
-        });
+        // Notifications are on/off per device (covering every account logged
+        // in on it), so any row for this endpoint means "on".
+        const count = await prisma.pushSubscription.count({ where: { endpoint } });
 
-        return NextResponse.json({ subscribed: Boolean(subscription) });
+        return NextResponse.json({ subscribed: count > 0 });
     } catch (error) {
         console.error("[notifications/status] error:", error);
         if (error instanceof Error && error.name === "JsonWebTokenError") {

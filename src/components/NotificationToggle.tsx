@@ -32,7 +32,12 @@ export default function NotificationToggle() {
         try {
             if (status === 'subscribed') {
                 const ok = await unsubscribeFromPushNotifications();
-                setStatus(ok ? 'unsubscribed' : await getPushNotificationStatus());
+                if (ok) {
+                    setStatus('unsubscribed');
+                } else {
+                    setStatus(await getPushNotificationStatus());
+                    toast?.show('Could not turn off notifications. Please try again.', 'error', 3000);
+                }
             } else {
                 const ok = await subscribeToPushNotifications();
                 if (ok) {
@@ -63,7 +68,7 @@ export default function NotificationToggle() {
                 />
             </div>
             <p className="mt-2 opacity-65 text-sm">
-                Receive push notifications for birthdays and remembrances on their respective dates.
+                Receive push notifications for birthdays and remembrances on their respective dates, for every account logged in on this device.
             </p>
         </div>
     );

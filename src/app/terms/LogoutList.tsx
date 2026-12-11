@@ -10,7 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
 import { setAccounts, setCurrentAuthId, setMainMemberName, setModeratorGroups, setChoosePopupAccounts, setIsModerator, resetTerms } from '@/store/slices/termsSlice';
 import { appFetch } from "@/utils/appFetch";
-import { unsubscribeFamilyFromPushNotifications, unsubscribeDeviceFromAllFamilies } from "@/utils/notificationUtils";
+import { syncPushNotificationsForLoggedInAccounts, unsubscribeDeviceFromAllFamilies } from "@/utils/notificationUtils";
 
 function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean, handleSidePanelToggle: (value: boolean) => void }) {
     const dispatch = useDispatch<AppDispatch>();
@@ -32,13 +32,13 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
         try {
             const removed = await removeAccount(accountToRemove);
             if (removed) {
-                // The family has now actually left the account list, so stop
-                // this device from receiving its push notifications too —
-                // otherwise the server-side subscription row would keep
-                // sending them with no UI left to turn it off. Done only after
-                // a successful removal so a failed switch doesn't leave the
-                // account listed but silently unsubscribed. Non-blocking.
-                unsubscribeFamilyFromPushNotifications(accountToRemove).catch(() => {});
+                // The account has now left the account-list cookie, so re-sync:
+                // the server drops this device's row for it, unless another
+                // still-logged-in account (e.g. the member and moderator login
+                // of the same family) needs it. Done only after a successful
+                // removal so a failed switch doesn't unsubscribe a listed
+                // account. Non-blocking.
+                syncPushNotificationsForLoggedInAccounts().catch(() => {});
             }
         } finally {
             removingRef.current = false;

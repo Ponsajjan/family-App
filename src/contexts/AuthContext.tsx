@@ -6,7 +6,7 @@ import { resetTerms } from '@/store/slices/termsSlice';
 import { AUTH_ID_COOKIE_MAX_AGE, SELECTED_AUTH_ID_COOKIE_MAX_AGE } from '@/utils/cookieConfig';
 import { getCookie, deleteCookie, setCookie } from 'cookies-next';
 import { useRouter, usePathname } from 'next/navigation';
-import { subscribeToPushNotifications, unsubscribeDeviceFromAllFamilies } from '@/utils/notificationUtils';
+import { syncPushNotificationsForLoggedInAccounts, unsubscribeDeviceFromAllFamilies } from '@/utils/notificationUtils';
 
 interface AuthContextType {
   storeLoginValues: (access: string, authId: string, oldAuthId?: string) => void;
@@ -28,7 +28,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // expiry, renew it. `access` is the readable companion cookie that tells
     // us a session is likely present.
     if (getCookie('access')) {
-      fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      // After the session is verified/renewed, re-sync this device's push rows
+      // with the logged-in accounts. The server ignores this unless the device's
+      // notification toggle is already on.
+      fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
+        .catch(() => {})
+        .finally(() => { syncPushNotificationsForLoggedInAccounts().catch(() => {}); });
     }
     setIsInitialized(true);
 
@@ -46,17 +51,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (newAccess === 'Admin') {
       router.push('/admin');
       return;
-    }
-
-    // The `token` cookie (set by the server) now carries this family's authId. If the
-    // device already has notification permission granted (opted in for some
-    // family previously — via the account switcher, the "add login" panel,
-    // or logging a second family in from the normal login form all land
-    // here), silently register this family's push subscription too, so a
-    // device that's used for several families keeps receiving all of them
-    // instead of only whichever one was last explicitly toggled on.
-    if (typeof window !== 'undefined' && window.Notification?.permission === 'granted') {
-      subscribeToPushNotifications().catch(() => {});
     }
 
     // Get existing logged accounts from cookies-next
@@ -116,6 +110,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Update the cookie using setCookie
     setCookie('authId', JSON.stringify(accounts), { maxAge: AUTH_ID_COOKIE_MAX_AGE, path: '/' });
     setCookie('selectedAuthId', JSON.stringify(selectedAuthId), { maxAge: SELECTED_AUTH_ID_COOKIE_MAX_AGE, path: '/' });
+
+    // Login, "add login" and account switch all land here. Now that the
+    // account list is updated, register every logged-in account (toggled on
+    // or off in the switcher) for this device's push notifications, if the
+    // device has opted in.
+    syncPushNotificationsForLoggedInAccounts().catch(() => {});
 
     if (pathname === '/login') {
       router.push('/terms');
