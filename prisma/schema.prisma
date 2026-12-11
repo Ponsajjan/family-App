@@ -33,6 +33,12 @@ model PushSubscription {
   authKey  String
 
   createdAt DateTime @default(now())
+  // Copied from the login session token's expiry on every sync (app load,
+  // login, account switch/removal, toggle on), so it moves forward whenever
+  // the session is renewed. The daily push run deletes rows past this date.
+  // Null for rows created before this column existed: treated as valid until
+  // their next sync sets it.
+  expiresAt DateTime?
 
   // One device (endpoint) can hold a separate subscription row per family
   // (authId) it's subscribed to, so switching the active family on a shared

@@ -78,6 +78,10 @@ export async function POST(request: NextRequest) {
         const { p256dh, auth: authKey } = body.keys;
 
         const authIds = await getLoggedInAuthIds(request, decoded);
+        // Rows live as long as the login session: copy the verified token's
+        // expiry. Syncs run right after each token refresh, so this moves
+        // forward whenever the session is renewed.
+        const expiresAt = typeof decoded?.exp === "number" ? new Date(decoded.exp * 1000) : null;
 
         const enabled = await prisma.$transaction(async tx => {
             if (body.enable !== true) {
@@ -90,8 +94,8 @@ export async function POST(request: NextRequest) {
             for (const authId of authIds) {
                 await tx.pushSubscription.upsert({
                     where: { endpoint_authId: { endpoint, authId } },
-                    update: { p256dh, authKey },
-                    create: { authId, endpoint, p256dh, authKey },
+                    update: { p256dh, authKey, expiresAt },
+                    create: { authId, endpoint, p256dh, authKey, expiresAt },
                 });
             }
             return true;

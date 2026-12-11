@@ -55,17 +55,28 @@ const describeEvent = (event: TodayEvent) =>
 
 // Sends one web push notification per family (Auth) that has a birthday or
 // deathday today, to every device that family has subscribed from. Removes
-// subscriptions the push service reports as gone (404/410 — uninstalled app,
-// revoked permission, etc).
+// subscriptions whose login session has expired (expiresAt passed) and those
+// the push service reports as gone (404/410 — uninstalled app, revoked
+// permission, etc).
 export async function sendTodayEventNotifications(): Promise<{ authsNotified: number; devicesNotified: number; subscriptionsRemoved: number }> {
     if (!vapidPublicKey || !vapidPrivateKey) {
         console.error("[push] VAPID keys are not configured; skipping notification run.");
         return { authsNotified: 0, devicesNotified: 0, subscriptionsRemoved: 0 };
     }
 
-    const subscriptions = await prisma.pushSubscription.findMany();
+    // Rows whose login session has expired (the device was never logged out
+    // and hasn't opened the app since) are deleted, not sent to. Rows with no
+    // expiresAt predate the column and are valid until their next sync.
+    const now = new Date();
+    const { count: expiredRemoved } = await prisma.pushSubscription.deleteMany({
+        where: { expiresAt: { lt: now } },
+    });
+
+    const subscriptions = await prisma.pushSubscription.findMany({
+        where: { OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
+    });
     if (subscriptions.length === 0) {
-        return { authsNotified: 0, devicesNotified: 0, subscriptionsRemoved: 0 };
+        return { authsNotified: 0, devicesNotified: 0, subscriptionsRemoved: expiredRemoved };
     }
 
     const authIds = [...new Set(subscriptions.map(s => s.authId))];
@@ -114,7 +125,7 @@ export async function sendTodayEventNotifications(): Promise<{ authsNotified: nu
         await prisma.pushSubscription.deleteMany({ where: { id: { in: deadSubscriptionIds } } });
     }
 
-    return { authsNotified, devicesNotified, subscriptionsRemoved: deadSubscriptionIds.length };
+    return { authsNotified, devicesNotified, subscriptionsRemoved: expiredRemoved + deadSubscriptionIds.length };
 }
 
 // --- In-process daily scheduler ---------------------------------------

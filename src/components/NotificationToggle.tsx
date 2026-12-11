@@ -11,6 +11,18 @@ import {
     type PushNotificationStatus,
 } from '@/utils/notificationUtils';
 
+// iPhone/iPad only support web push for the app installed to the Home Screen
+// (iOS/iPadOS 16.4+); in a Safari tab PushManager doesn't exist. iPadOS
+// reports itself as a Mac, so it's recognised by touch support.
+const isIosBrowserTab = () => {
+    if (typeof window === 'undefined') return false;
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+    const isInstalled = window.matchMedia?.('(display-mode: standalone)').matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    return isIos && !isInstalled;
+};
+
 export default function NotificationToggle() {
     const toast = useToast();
     const [status, setStatus] = useState<PushNotificationStatus | 'loading'>('loading');
@@ -52,7 +64,19 @@ export default function NotificationToggle() {
         }
     };
 
-    if (status === 'unsupported') return null;
+    if (status === 'unsupported') {
+        if (!isIosBrowserTab()) return null;
+        return (
+            <div className="bg-field_color shadow-md border border-border_color rounded-lg p-4 mb-4">
+                <h2 className="text-xl flex items-center font-medium md:font-semibold">
+                    Event Notifications
+                </h2>
+                <p className="mt-2 opacity-65 text-sm">
+                    To get notifications for birthdays and remembrances on iPhone or iPad, tap the Share button in Safari, choose &quot;Add to Home Screen&quot;, then open the app from the new icon and turn notifications on here.
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-field_color shadow-md border border-border_color rounded-lg p-4 mb-4">
