@@ -1,14 +1,15 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import Topnav from "@/components/Topnav";
+import BackLink from "@/components/BackLink";
+import DropdownSelect from "@/components/DropdownSelect";
 import Container from "@/components/Container";
 import { ProfitVsSalesChart, SensitivityChart } from "./Charts";
 import WeakSpots from "./WeakSpots";
 import { InfoButton, type HelpKey } from "./fieldHelp";
 import {
-  EMPTY_INPUTS, OPTIONAL_DEFAULTS, SAMPLE_INPUTS, calculate, formatMonths, formatNum, formatPct, formatRs, validateInputs,
+  EMPTY_INPUTS, OPTIONAL_DEFAULTS, calculate, formatMonths, formatNum, formatPct, formatRs, validateInputs,
   type BusinessInputs, type BusinessResult, type Verdict,
 } from "@/utils/businessUtils";
 
@@ -51,7 +52,7 @@ const VERDICT_STYLE: Record<Verdict, { box: string; label: string }> = {
 
 function KeyCard({ label, value, sub, tone, row }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad'; row?: BreakdownRow }) {
   return (
-    <div className="border border-border_color rounded-lg p-3 bg-field_color break-inside-avoid">
+    <div className="border border-border_color rounded-lg p-3 bg-field_color">
       <div className="text-xs flex items-center"><span className="opacity-70">{label}</span>{row && <InfoButton helpKey={row.help} live={row.live} formula={row.formula} />}</div>
       <div className={`text-xl font-semibold mt-0.5 ${tone === 'bad' ? 'text-red-600' : ''}`}>{value}</div>
       {sub && <div className="text-xs mt-0.5">{sub}</div>}
@@ -147,32 +148,20 @@ export default function BusinessPage() {
 
   return (
     <div className="w-full">
-      <style>{`
-        @media print {
-          #main-sidenav, button[aria-controls="main-sidenav"], header, .print\\:hidden { display: none !important; }
-          .business-scroll { height: auto !important; overflow: visible !important; }
-          body { background: white !important; }
-        }
-      `}</style>
-
       <Topnav>
-        <Link href="/apps" className="text-sm opacity-70 md:hover:opacity-100 print:hidden" aria-label="Back to Apps">← Apps</Link>
-        <h1 className="font-semibold">Business Analyzer</h1>
-        <div className="flex items-center gap-2 ml-auto print:hidden">
-          <button type="button" onClick={() => setInputs(SAMPLE_INPUTS)} className="px-2 py-1 text-sm border border-border_color rounded-md bg-main_background md:hover:bg-field_hover">Load sample</button>
-          <button type="button" onClick={() => setInputs(EMPTY_INPUTS)} className="px-2 py-1 text-sm border border-border_color rounded-md bg-main_background md:hover:bg-field_hover">Reset</button>
-          <button type="button" disabled={!result} onClick={() => window.print()} className="px-2 py-1 text-sm rounded-md bg-accent_color_hover text-accent_contrast disabled:opacity-40">Export / Print</button>
-        </div>
+        <button type="button" onClick={() => setInputs(EMPTY_INPUTS)} className="ml-auto px-2 py-1 text-sm border border-border_color rounded-md bg-main_background md:hover:bg-field_hover">Reset</button>
       </Topnav>
 
-      <Container className="business-scroll scroll-stable px-3 xl:px-6 pb-10 text-text_color">
-        <div id="business-report" className="max-w-6xl mx-auto pt-4">
-          <p className="text-sm opacity-75 mb-4 print:hidden">
+      <Container className="scroll-stable px-3 xl:px-6 pb-10 text-text_color">
+        <div className="max-w-6xl mx-auto pt-4">
+          <BackLink href="/apps" label="Apps" className="mb-2" />
+          <h1 className="sr-only">Business Analyzer</h1>
+          <p className="text-sm opacity-75 mb-4">
             Enter your business numbers. The tool works out instantly whether it is worth doing, then tells you what extra data would sharpen the answer. Everything stays in this browser.
           </p>
 
           {/* ---------- Step 1: Inputs ---------- */}
-          <section className="grid gap-4 lg:grid-cols-2 print:hidden" aria-label="Inputs">
+          <section className="grid gap-4 lg:grid-cols-2" aria-label="Inputs">
             <fieldset className="border border-border_color rounded-lg p-4">
               <legend className="px-1 font-semibold">Mandatory</legend>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -183,11 +172,11 @@ export default function BusinessPage() {
                 <NumberField helpKey="sales" label="Expected sales / month" suffix="units" value={inputs.sales} onChange={v => setField('sales', v)} error={err('sales')} />
                 <label className="flex flex-col gap-1">
                   <span className="text-sm font-medium">Time horizon<InfoButton helpKey="horizon" /></span>
-                  <select value={inputs.horizon} onChange={e => setField('horizon', e.target.value)} className="p-2 border border-border_color rounded-md bg-field_color text-sm outline-none focus:border-border_active">
+                  <DropdownSelect value={inputs.horizon} onChange={e => setField('horizon', e.target.value)}>
                     <option value="12">12 months</option>
                     <option value="24">24 months</option>
                     <option value="36">36 months</option>
-                  </select>
+                  </DropdownSelect>
                 </label>
               </div>
               <label className="flex items-center gap-2 text-xs mt-3">
@@ -213,14 +202,14 @@ export default function BusinessPage() {
 
           {!result && (
             <div className="mt-6 border border-dashed border-border_color rounded-lg p-6 text-center text-sm opacity-75">
-              Fill in all mandatory fields to see the analysis, or press <b>Load sample</b> to try it out.
+              Fill in all mandatory fields to see the analysis.
             </div>
           )}
 
           {result && <Results r={result} inputs={inputs} setField={setField} />}
 
           {/* ---------- Scenarios ---------- */}
-          <section className="mt-8 print:hidden" aria-labelledby="scenario-heading">
+          <section className="mt-8" aria-labelledby="scenario-heading">
             <h3 id="scenario-heading" className="text-lg font-semibold">Scenarios</h3>
             <p className="text-xs opacity-75 mb-3">Save the current inputs (e.g. Low / Base / High sales) and compare them side by side.</p>
             <div className="flex flex-wrap gap-2 items-center">
@@ -251,9 +240,7 @@ function Results({ r, inputs, setField }: { r: BusinessResult; inputs: BusinessI
     <>
       {/* ---------- Step 3: Dashboard ---------- */}
       <section className="mt-6" aria-label="Results">
-        <h2 className="hidden print:block text-xl font-semibold mb-3">Business Feasibility Report</h2>
-
-        <div className={`rounded-xl p-5 ${v.box} break-inside-avoid`} role="status">
+        <div className={`rounded-xl p-5 ${v.box}`} role="status">
           <div className="flex flex-wrap items-baseline gap-x-4">
             <span className="text-4xl font-bold tracking-tight">{r.verdict}</span>
             <span className="text-lg font-medium">{v.label}</span>
@@ -280,8 +267,8 @@ function Results({ r, inputs, setField }: { r: BusinessResult; inputs: BusinessI
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2 mt-6">
-          <div className="border border-border_color rounded-lg p-4 bg-field_color break-inside-avoid"><ProfitVsSalesChart r={r} /></div>
-          <div className="border border-border_color rounded-lg p-4 bg-field_color break-inside-avoid"><SensitivityChart r={r} /></div>
+          <div className="border border-border_color rounded-lg p-4 bg-field_color"><ProfitVsSalesChart r={r} /></div>
+          <div className="border border-border_color rounded-lg p-4 bg-field_color"><SensitivityChart r={r} /></div>
         </div>
 
         {/* ---------- Step 2: Breakdown ---------- */}
@@ -350,7 +337,7 @@ function ScenarioCompare({ scenarios, onLoad, onDelete }: { scenarios: Scenario[
     { label: 'LTV : CAC', get: r => r.ltvCac === null ? '—' : r.ltvCac.toFixed(2) },
   ];
   return (
-    <div className="mt-3 border border-border_color rounded-lg overflow-x-auto print:hidden">
+    <div className="mt-3 border border-border_color rounded-lg overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border_color">

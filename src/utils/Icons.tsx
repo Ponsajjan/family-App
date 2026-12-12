@@ -1286,3 +1286,13 @@ export const SudokuIcon = () => {
         </svg>
     )
 }
+
+export const SplitBillsIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="#000000">
+            <path fillRule="evenodd" d="M5 2.5h10l4 4V20a1.5 1.5 0 0 1 -1.5 1.5h-12A1.5 1.5 0 0 1 4 20V4a1.5 1.5 0 0 1 1 -1.5zM5.5 4v16h12V7.1L14.4 4z" />
+            <path d="M8 8.5h5V10H8zM8 12h8v1.5H8zM8 15.5h8V17H8z" />
+            <path d="M14 3v4.5h4.5V6h-3V3z" />
+        </svg>
+    )
+}

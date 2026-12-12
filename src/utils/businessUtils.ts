@@ -41,15 +41,6 @@ export const EMPTY_INPUTS: BusinessInputs = {
   hasSalesProof: false,
 };
 
-export const SAMPLE_INPUTS: BusinessInputs = {
-  ...EMPTY_INPUTS,
-  initialInvestment: '500000',
-  fixedCost: '40000',
-  variableCost: '120',
-  price: '250',
-  sales: '600',
-};
-
 export const OPTIONAL_DEFAULTS = {
   discountRate: 12,
   loanRate: 12,

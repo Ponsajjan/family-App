@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import Topnav from "@/components/Topnav";
+import BackLink from "@/components/BackLink";
 import Container from "@/components/Container";
 import PopupModal from "@/components/PopupModal";
 import {
@@ -302,8 +302,6 @@ export default function SudokuPage() {
   return (
     <div className="w-full">
       <Topnav>
-        <Link href="/apps" className="text-sm opacity-70 md:hover:opacity-100" aria-label="Back to Apps">← Apps</Link>
-        <h1 className="font-semibold">Sudoku</h1>
         {inGame && (
           <button type="button" className="ml-auto px-2 py-1 text-sm rounded-md bg-accent_color_hover text-accent_contrast" onClick={openPicker}>
             New game
@@ -312,10 +310,14 @@ export default function SudokuPage() {
       </Topnav>
 
       <Container className="px-3 xl:px-6 py-4 text-text_color">
+        <div className={`mx-auto w-full flex flex-col mb-3 ${inGame && game ? 'max-w-[32rem]' : 'max-w-[36rem]'}`}>
+          <BackLink href="/apps" label="Apps" />
+          <h1 className="sr-only">Sudoku</h1>
+        </div>
         {!loaded ? (
           <div className="text-center m-6">Loading…</div>
         ) : !inGame || !game ? (
-          <section aria-labelledby="new-game-title" className="mx-auto w-full max-w-[36rem] mt-4 md:mt-8 flex flex-col gap-5">
+          <section aria-labelledby="new-game-title" className="mx-auto w-full max-w-[36rem] mt-2 md:mt-4 flex flex-col gap-5">
             <h2 id="new-game-title" className="text-2xl font-semibold border-b border-border_color pb-3">{pickerTitle}</h2>
             {pickerBody}
           </section>

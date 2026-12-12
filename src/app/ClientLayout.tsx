@@ -26,6 +26,7 @@ export default function ClientLayout({
     '/apps',
     '/apps/business',
     '/apps/sudoku',
+    '/apps/split',
     // '/announcements',
     '/add_edit',
     '/add_edit/add_member',

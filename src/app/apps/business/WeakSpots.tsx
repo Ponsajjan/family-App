@@ -27,13 +27,13 @@ function MiniField({ label, value, onChange, suffix, helpKey }: { label: string;
 
 function Card({ title, why, asks, children }: { title: string; why: string; asks: string[]; children?: React.ReactNode }) {
   return (
-    <li className="border border-border_color rounded-lg p-4 bg-field_color break-inside-avoid">
+    <li className="border border-border_color rounded-lg p-4 bg-field_color">
       <h4 className="font-semibold text-sm">{title}</h4>
       <p className="text-xs opacity-75 mt-0.5">{why}</p>
       <ul className="list-disc pl-5 mt-2 text-sm space-y-0.5">
         {asks.map(a => <li key={a}>{a}</li>)}
       </ul>
-      {children && <div className="mt-3 flex flex-wrap gap-3 items-end print:hidden">{children}</div>}
+      {children && <div className="mt-3 flex flex-wrap gap-3 items-end">{children}</div>}
     </li>
   );
 }

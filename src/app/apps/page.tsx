@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BusinessIcon, SudokuIcon } from "@/utils/Icons";
+import { BusinessIcon, SplitBillsIcon, SudokuIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -25,24 +25,29 @@ const APPS: AppCard[] = [
     href: "/apps/sudoku",
     icon: <SudokuIcon />,
   },
+  {
+    name: "Split Bills",
+    description: "Share costs with family or friends. Add who paid for what and see exactly who owes whom.",
+    href: "/apps/split",
+    icon: <SplitBillsIcon />,
+  },
 ];
 
 export default function AppsPage() {
   return (
     <div className="w-full">
-      <Topnav>
-        <h1 className="font-semibold">Apps</h1>
-      </Topnav>
+      <Topnav />
+      <h1 className="sr-only">Apps</h1>
       <Container className="px-3 xl:px-6 py-6 text-text_color">
-        <ul className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="mx-auto w-full max-w-[48rem] grid gap-4 grid-cols-1 sm:grid-cols-2">
           {APPS.map(app => (
             <li key={app.href}>
               <Link
                 href={app.href}
                 prefetch={true}
-                className="group h-full flex flex-col gap-3 p-4 border border-border_color rounded-lg bg-field_color md:hover:bg-field_hover focus-visible:border-border_active transition-colors"
+                className="group h-full flex flex-col items-center text-center gap-3 p-5 border border-border_color rounded-lg bg-field_color md:hover:bg-field_hover focus-visible:border-border_active transition-colors"
               >
-                <span className="flex items-center gap-3">
+                <span className="flex flex-col items-center gap-2">
                   <span className="flex items-center justify-center h-12 w-12 rounded-md bg-main_background border border-border_color" aria-hidden="true">
                     {app.icon}
                   </span>
