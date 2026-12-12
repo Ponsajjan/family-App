@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
 import { ProfitVsSalesChart, SensitivityChart } from "./Charts";
@@ -155,6 +156,7 @@ export default function BusinessPage() {
       `}</style>
 
       <Topnav>
+        <Link href="/apps" className="text-sm opacity-70 md:hover:opacity-100 print:hidden" aria-label="Back to Apps">← Apps</Link>
         <h1 className="font-semibold">Business Analyzer</h1>
         <div className="flex items-center gap-2 ml-auto print:hidden">
           <button type="button" onClick={() => setInputs(SAMPLE_INPUTS)} className="px-2 py-1 text-sm border border-border_color rounded-md bg-main_background md:hover:bg-field_hover">Load sample</button>

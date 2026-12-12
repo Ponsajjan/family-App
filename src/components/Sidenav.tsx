@@ -1,6 +1,6 @@
 "use client";
 
-import { BurgerMenuIcon, BusinessIcon, CalendarIcon, CloseIcon, FamilyProfessionals, Moderator, RelationshipFinderIcon, RelativesIcon, Terms, TimelineIcon, TreeIcon } from "@/utils/Icons";
+import { AppsIcon, BurgerMenuIcon, CalendarIcon, CloseIcon, FamilyProfessionals, Moderator, RelationshipFinderIcon, RelativesIcon, Terms, TimelineIcon, TreeIcon } from "@/utils/Icons";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
@@ -49,7 +49,7 @@ export default function Sidenav() {
                         <NavLink linkName="Kinship" link="relationship" onClick={closeNav} />
                         <NavLink linkName="Timeline" link="timeline" onClick={closeNav} />
                         <NavLink linkName="Add/Edit" link="add_edit" onClick={closeNav} />
-                        <NavLink linkName="Business" link="business" onClick={closeNav} />
+                        <NavLink linkName="Apps" link="apps" onClick={closeNav} />
                         <NavLink linkName="Moderator" link="moderator" onClick={closeNav} showDot={anyAccountHasIssues || statsFetching} dotPulsing={statsFetching} />
                         <span className="border-t border-border_color pt-2 mt-6 block mx-4" aria-hidden="true"></span>
                         <NavLink linkName="Terms" link="terms" onClick={closeNav} />
@@ -81,7 +81,7 @@ export function NavLink({ link, linkName, onClick, showDot, dotPulsing }: { link
                 {linkName === 'Kinship' && <RelationshipFinderIcon />}
                 {linkName === 'Add/Edit' && <FamilyProfessionals />}
                 {/* {linkName === 'Board' && <BoardIcon />} */}
-                {linkName === 'Business' && <BusinessIcon />}
+                {linkName === 'Apps' && <AppsIcon />}
                 {linkName === 'Moderator' && <Moderator />}
                 {linkName === 'Terms' && <Terms />}
                 {linkName === 'Moderator' && showDot && (
