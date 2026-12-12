@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BusinessIcon } from "@/utils/Icons";
+import { BusinessIcon, SudokuIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -18,6 +18,12 @@ const APPS: AppCard[] = [
     description: "Check if a business idea is worth doing: break-even, profit, ROI and weak spots.",
     href: "/apps/business",
     icon: <BusinessIcon />,
+  },
+  {
+    name: "Sudoku",
+    description: "Number puzzle in small (6×6) or large (9×9) size, with four difficulty levels, notes, hints and undo.",
+    href: "/apps/sudoku",
+    icon: <SudokuIcon />,
   },
 ];
 

@@ -25,6 +25,7 @@ export default function ClientLayout({
     '/timeline',
     '/apps',
     '/apps/business',
+    '/apps/sudoku',
     // '/announcements',
     '/add_edit',
     '/add_edit/add_member',

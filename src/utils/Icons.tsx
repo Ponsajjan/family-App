@@ -1274,3 +1274,15 @@ export const AppsIcon = () => {
         </svg>
     )
 }
+
+export const SudokuIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="#000000">
+            <path fillRule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3H6a3 3 0 0 1 -3 -3V6a3 3 0 0 1 3 -3zm0 1.5a1.5 1.5 0 0 0 -1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5 -1.5V6a1.5 1.5 0 0 0 -1.5 -1.5z" />
+            <path d="M8.6 4h1v16h-1zM14.4 4h1v16h-1zM4 8.6h16v1H4zM4 14.4h16v1H4z" />
+            <rect x="5.6" y="5.6" width="2" height="2" rx="0.4" />
+            <rect x="11" y="11" width="2" height="2" rx="0.4" />
+            <rect x="16.4" y="16.4" width="2" height="2" rx="0.4" />
+        </svg>
+    )
+}
