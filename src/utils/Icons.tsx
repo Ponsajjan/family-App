@@ -1310,3 +1310,20 @@ export const BiasIcon = () => {
         </svg>
     )
 }
+
+export const TimeBudgetIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="#000000">
+            {/* A grid of day boxes, some filled and some empty */}
+            <rect x="3" y="3" width="5" height="5" rx="1" />
+            <rect x="9.5" y="3" width="5" height="5" rx="1" />
+            <rect x="16" y="3" width="5" height="5" rx="1" />
+            <rect x="3" y="9.5" width="5" height="5" rx="1" />
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
+            <path fillRule="evenodd" d="M17 9.5h3a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zm0.3 1.3v2.4h2.4v-2.4z" />
+            <path fillRule="evenodd" d="M4 16h3a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1H4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zm0.3 1.3v2.4h2.4v-2.4z" />
+            <path fillRule="evenodd" d="M10.5 16h3a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zm0.3 1.3v2.4h2.4v-2.4z" />
+            <path fillRule="evenodd" d="M17 16h3a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zm0.3 1.3v2.4h2.4v-2.4z" />
+        </svg>
+    )
+}

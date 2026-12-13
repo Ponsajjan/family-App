@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon } from "@/utils/Icons";
+import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -36,6 +36,12 @@ const APPS: AppCard[] = [
     description: "Explore 230+ cognitive biases and fallacies, try them on yourself in short experiments, and test what you know.",
     href: "/apps/biases",
     icon: <BiasIcon />,
+  },
+  {
+    name: "Time Budget",
+    description: "See where your hours go and how much free time you really have, from one day to your whole life in weeks.",
+    href: "/apps/time",
+    icon: <TimeBudgetIcon />,
   },
 ];
 
