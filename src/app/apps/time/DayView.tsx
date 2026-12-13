@@ -6,7 +6,8 @@ import {
   type Hours, type Profile,
 } from "@/utils/timeUtils";
 import DropdownSelect from "@/components/DropdownSelect";
-import { BoxGrid, HourStepper, Legend, Stat, Switch, card } from "./ui";
+import Switch from "@/components/SlideSwitch";
+import { BoxGrid, HourStepper, Legend, Stat, card } from "./ui";
 
 type DayKind = 'weekday' | 'weekend';
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

@@ -1327,3 +1327,17 @@ export const TimeBudgetIcon = () => {
         </svg>
     )
 }
+
+export const WorkPlannerIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="#000000">
+            {/* Checklist: two ticked items and one open */}
+            <path d="M3.3 5.6 4.4 4.5l1.3 1.3 2.6-2.6 1.1 1.1-3.7 3.7z" />
+            <rect x="11" y="4.5" width="10" height="1.6" rx="0.8" />
+            <path d="M3.3 11.6 4.4 10.5l1.3 1.3 2.6-2.6 1.1 1.1-3.7 3.7z" />
+            <rect x="11" y="10.5" width="10" height="1.6" rx="0.8" />
+            <path fillRule="evenodd" d="M4 16h4a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1H4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1zm0.4 1.4v2.2h3.2v-2.2z" />
+            <rect x="11" y="17.7" width="7" height="1.6" rx="0.8" />
+        </svg>
+    )
+}

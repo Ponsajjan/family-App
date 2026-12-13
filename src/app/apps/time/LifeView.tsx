@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { CATEGORIES, ageOn, remainingLife, type CategoryId, type Profile } from "@/utils/timeUtils";
-import { Legend, Stat, Switch, card, field } from "./ui";
+import Switch from "@/components/SlideSwitch";
+import { Legend, Stat, card, field } from "./ui";
 
 const colorOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!.color;
 const nameOf = (id: CategoryId | 'free') => (id === 'free' ? 'Free time' : CATEGORIES.find(c => c.id === id)!.name);

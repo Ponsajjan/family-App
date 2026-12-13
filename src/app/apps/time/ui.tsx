@@ -7,32 +7,6 @@ export const card = "border border-border_color rounded-lg bg-field_color p-4";
 const colorOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!.color;
 const nameOf = (id: CategoryId) => CATEGORIES.find(c => c.id === id)!.name;
 
-/** A slim two-option sliding switch (same look as the Full / Split switch in Split Bills). */
-export function Switch<T extends string>({ value, options, onChange, label }: {
-  value: T; options: [{ id: T; label: string }, { id: T; label: string }]; onChange: (v: T) => void; label: string;
-}) {
-  const second = value === options[1].id;
-  return (
-    <div role="group" aria-label={label} className="relative grid grid-cols-2 p-0.5 border border-border_active rounded-full select-none">
-      <span
-        className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-accent_color_hover transition-transform duration-300 ease-out ${second ? 'translate-x-full' : 'translate-x-0'}`}
-        aria-hidden="true"
-      />
-      {options.map(o => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onChange(o.id)}
-          aria-pressed={value === o.id}
-          className={`relative z-10 px-4 py-1 text-xs font-medium rounded-full transition-colors duration-300 ${value === o.id ? 'text-accent_contrast' : 'text-text_color opacity-70 md:hover:opacity-100'}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** − value + control that moves in 15-minute steps. */
 export function HourStepper({ value, onChange, label, max = 24 }: {
   value: number; onChange: (v: number) => void; label: string; max?: number;

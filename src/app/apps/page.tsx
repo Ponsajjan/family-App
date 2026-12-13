@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon } from "@/utils/Icons";
+import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -42,6 +42,12 @@ const APPS: AppCard[] = [
     description: "See where your hours go and how much free time you really have, from one day to your whole life in weeks.",
     href: "/apps/time",
     icon: <TimeBudgetIcon />,
+  },
+  {
+    name: "Work Planner",
+    description: "Plan and finish tasks with Pomodoro, Eisenhower, Ivy Lee, 1-3-5, Kanban, Kaizen and other proven methods.",
+    href: "/apps/planner",
+    icon: <WorkPlannerIcon />,
   },
 ];
 

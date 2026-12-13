@@ -6,7 +6,8 @@ import {
   minutesToClock, realWage, wakeTimesFor, weekFree, type Profile,
 } from "@/utils/timeUtils";
 import DropdownSelect from "@/components/DropdownSelect";
-import { Switch, card, field } from "./ui";
+import Switch from "@/components/SlideSwitch";
+import { card, field } from "./ui";
 
 export default function Tools({ profile }: { profile: Profile }) {
   return (
