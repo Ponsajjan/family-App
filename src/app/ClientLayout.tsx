@@ -32,6 +32,7 @@ export default function ClientLayout({
     '/apps/planner',
     '/apps/philosophy',
     '/apps/money',
+    '/apps/charts',
     // '/announcements',
     '/add_edit',
     '/add_edit/add_member',

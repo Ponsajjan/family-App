@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon, PhilosophyIcon, MoneyIcon } from "@/utils/Icons";
+import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon, PhilosophyIcon, MoneyIcon, MindChartsIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -61,7 +61,50 @@ const APPS: AppCard[] = [
     href: "/apps/money",
     icon: <MoneyIcon />,
   },
+  {
+    name: "Mind Charts",
+    description: "Interactive versions of well-known diagrams for emotions, moods, personality and relationships, from the flow chart to the Johari window.",
+    href: "/apps/charts",
+    icon: <MindChartsIcon />,
+  },
 ];
+
+/** Ways data kept in the browser's local storage can disappear. */
+const LOSS_REASONS = [
+  'Clearing your browsing history, cookies or site data, or running a phone “cleaner” app.',
+  'Using a private or incognito window: everything is deleted when the window closes.',
+  'Switching to another browser, phone or computer: each one keeps its own separate copy, and nothing moves across.',
+  'Uninstalling the installed app, or resetting or replacing your phone.',
+  'Running low on storage: the browser may delete site data to free up space.',
+  'On iPhone and iPad (Safari), data can be deleted automatically if you don’t open the site for 7 days. Adding it to your Home Screen avoids this.',
+];
+
+function StorageNotice() {
+  return (
+    <section aria-labelledby="storage-notice" className="mx-auto w-full max-w-[48rem] mb-4 p-3 border border-border_color rounded-lg bg-field_color text-sm">
+      <div className="flex gap-2.5">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.25rem" height="1.25rem" fill="none" aria-hidden="true" className="shrink-0 mt-0.5">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" />
+          <path d="M12 11v5.5M12 7.5v.01" fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+        <div className="flex flex-col gap-1">
+          <h2 id="storage-notice" className="font-semibold">Your entries are saved only on this device</h2>
+          <p className="opacity-80">
+            What you enter in these apps is kept in this browser on this device. It is not saved to your account or backed up,
+            so it won’t appear on your other devices and it can be lost. Philosophy Lab and Mind Charts don’t save anything.
+          </p>
+          <details className="group">
+            <summary className="cursor-pointer w-fit underline underline-offset-2 opacity-90">How your entries can get lost</summary>
+            <ul className="list-disc pl-5 mt-2 flex flex-col gap-1 opacity-85">
+              {LOSS_REASONS.map(r => <li key={r}>{r}</li>)}
+            </ul>
+            <p className="mt-2 opacity-85"><span className="font-semibold">Tip:</span> for anything important, keep your own copy too, such as a screenshot or a note.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function AppsPage() {
   return (
@@ -69,6 +112,7 @@ export default function AppsPage() {
       <Topnav />
       <h1 className="sr-only">Apps</h1>
       <Container className="px-3 xl:px-6 py-6 text-text_color">
+        <StorageNotice />
         <ul className="mx-auto w-full max-w-[48rem] grid gap-4 grid-cols-1 sm:grid-cols-2">
           {APPS.map(app => (
             <li key={app.href}>

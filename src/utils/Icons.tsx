@@ -1364,3 +1364,15 @@ export const MoneyIcon = () => {
         </svg>
     )
 }
+
+export const MindChartsIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none">
+            {/* A quadrant chart with a curve and a plotted point */}
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M4 3.5v16.5h16.5" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M12 5v13M6 11.5h13" strokeDasharray="1.5 2.2" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M5.5 17c3-1 5-4 7-8s4-4.5 6.5-4.5" />
+            <circle fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" cx="16" cy="14.5" r="1.8" />
+        </svg>
+    )
+}
