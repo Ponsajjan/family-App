@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BusinessIcon, SplitBillsIcon, SudokuIcon } from "@/utils/Icons";
+import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -30,6 +30,12 @@ const APPS: AppCard[] = [
     description: "Share costs with family or friends. Add who paid for what and see exactly who owes whom.",
     href: "/apps/split",
     icon: <SplitBillsIcon />,
+  },
+  {
+    name: "Bias Lab",
+    description: "Explore 230+ cognitive biases and fallacies, try them on yourself in short experiments, and test what you know.",
+    href: "/apps/biases",
+    icon: <BiasIcon />,
   },
 ];
 

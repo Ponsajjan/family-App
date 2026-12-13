@@ -27,6 +27,7 @@ export default function ClientLayout({
     '/apps/business',
     '/apps/sudoku',
     '/apps/split',
+    '/apps/biases',
     // '/announcements',
     '/add_edit',
     '/add_edit/add_member',

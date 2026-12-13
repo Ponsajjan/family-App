@@ -1296,3 +1296,17 @@ export const SplitBillsIcon = () => {
         </svg>
     )
 }
+
+export const BiasIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="#000000">
+            {/* Balance scale with its beam tipped to one side */}
+            <circle cx="12" cy="4" r="1.5" />
+            <rect x="11.25" y="4" width="1.5" height="15" />
+            <rect x="7" y="19" width="10" height="1.75" rx="0.6" />
+            <path d="M3.6 8.9 20.2 4.6l.4 1.45L4 10.35z" />
+            <path d="M4.8 9.6 2 15.5h1.1l2.2-4.6 2.2 4.6h1.1z M1.5 15.5h7.6a3.8 3.8 0 0 1 -7.6 0z" />
+            <path d="M19.2 5.3 16.4 11.2h1.1l2.2-4.6 2.2 4.6H23z M15.9 11.2h7.6a3.8 3.8 0 0 1 -7.6 0z" />
+        </svg>
+    )
+}
