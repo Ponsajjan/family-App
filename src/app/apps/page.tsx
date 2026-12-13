@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon } from "@/utils/Icons";
+import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon, PhilosophyIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -48,6 +48,12 @@ const APPS: AppCard[] = [
     description: "Plan and finish tasks with Pomodoro, Eisenhower, Ivy Lee, 1-3-5, Kanban, Kaizen and other proven methods.",
     href: "/apps/planner",
     icon: <WorkPlannerIcon />,
+  },
+  {
+    name: "Philosophy Lab",
+    description: "Work through a feeling with ideas from 60+ schools of thought, with a special focus on India, plus practices and journaling prompts for your own notebook.",
+    href: "/apps/philosophy",
+    icon: <PhilosophyIcon />,
   },
 ];
 

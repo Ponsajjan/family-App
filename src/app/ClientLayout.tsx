@@ -30,6 +30,7 @@ export default function ClientLayout({
     '/apps/biases',
     '/apps/time',
     '/apps/planner',
+    '/apps/philosophy',
     // '/announcements',
     '/add_edit',
     '/add_edit/add_member',

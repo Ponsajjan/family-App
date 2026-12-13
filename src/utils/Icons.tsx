@@ -1341,3 +1341,15 @@ export const WorkPlannerIcon = () => {
         </svg>
     )
 }
+
+export const PhilosophyIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+            {/* Lotus: three petals over a line of water */}
+            <path d="M12 4.5c2 2 2.8 4.4 2.8 6.6S13.6 15.4 12 16.5c-1.6-1.1-2.8-3.2-2.8-5.4S10 6.5 12 4.5z" />
+            <path d="M12 16.5c-2.8 0-6.6-1.4-8.4-5.4 2.6-.4 4.6.2 5.9 1.3" />
+            <path d="M12 16.5c2.8 0 6.6-1.4 8.4-5.4-2.6-.4-4.6.2-5.9 1.3" />
+            <path d="M5 19.5h14" />
+        </svg>
+    )
+}
