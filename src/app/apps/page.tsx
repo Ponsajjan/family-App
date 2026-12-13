@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon, PhilosophyIcon } from "@/utils/Icons";
+import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon, PhilosophyIcon, MoneyIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -54,6 +54,12 @@ const APPS: AppCard[] = [
     description: "Work through a feeling with ideas from 60+ schools of thought, with a special focus on India, plus practices and journaling prompts for your own notebook.",
     href: "/apps/philosophy",
     icon: <PhilosophyIcon />,
+  },
+  {
+    name: "Money Lab",
+    description: "Budget with the 50/30/20 rule, watch a SIP grow, and plan your way out of debt with the avalanche or snowball method.",
+    href: "/apps/money",
+    icon: <MoneyIcon />,
   },
 ];
 

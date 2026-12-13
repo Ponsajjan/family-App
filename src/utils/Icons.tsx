@@ -1344,12 +1344,23 @@ export const WorkPlannerIcon = () => {
 
 export const PhilosophyIcon = () => {
     return (
-        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none">
             {/* Lotus: three petals over a line of water */}
-            <path d="M12 4.5c2 2 2.8 4.4 2.8 6.6S13.6 15.4 12 16.5c-1.6-1.1-2.8-3.2-2.8-5.4S10 6.5 12 4.5z" />
-            <path d="M12 16.5c-2.8 0-6.6-1.4-8.4-5.4 2.6-.4 4.6.2 5.9 1.3" />
-            <path d="M12 16.5c2.8 0 6.6-1.4 8.4-5.4-2.6-.4-4.6.2-5.9 1.3" />
-            <path d="M5 19.5h14" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M12 4.5c2 2 2.8 4.4 2.8 6.6S13.6 15.4 12 16.5c-1.6-1.1-2.8-3.2-2.8-5.4S10 6.5 12 4.5z" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M12 16.5c-2.8 0-6.6-1.4-8.4-5.4 2.6-.4 4.6.2 5.9 1.3" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M12 16.5c2.8 0 6.6-1.4 8.4-5.4-2.6-.4-4.6.2-5.9 1.3" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M5 19.5h14" />
+        </svg>
+    )
+}
+
+export const MoneyIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none">
+            {/* Rupee coin with a rising line */}
+            <circle fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" cx="9" cy="14" r="6.5" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M6.6 11h4.8M6.6 13h4.8M8 11c2.4 0 2.4 4-.5 4l3 3" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M14.5 6.5 17.5 3.5 20.5 6.5M17.5 3.5v6" />
         </svg>
     )
 }
