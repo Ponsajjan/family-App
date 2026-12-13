@@ -3,12 +3,17 @@
 
 export type Person = { id: string; name: string };
 
+/** How much one person put towards an expense, in paise. */
+export type Contribution = { id: string; amount: number };
+
 export type Expense = {
   kind: 'expense';
   id: string;
   title: string;
   amount: number;        // paise
-  paidBy: string;        // person id
+  paidBy: string;        // person id (the first payer when several people paid)
+  /** Set only when two or more people paid together; amounts add up to `amount`. */
+  payers?: Contribution[];
   splitWith: string[];   // person ids sharing the cost equally
   date: string;          // ISO
 };
@@ -40,6 +45,11 @@ export const newId = () =>
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
+/** Who paid what for an expense. Older saved expenses only have a single `paidBy`. */
+export function payersOf(e: Expense): Contribution[] {
+  return e.payers?.length ? e.payers : [{ id: e.paidBy, amount: e.amount }];
+}
+
 /** Split `amount` paise between `ids` as equally as possible; leftover paise go to the first few. */
 export function equalShares(amount: number, ids: string[]): Map<string, number> {
   const shares = new Map<string, number>();
@@ -54,6 +64,25 @@ export function equalShares(amount: number, ids: string[]): Map<string, number> 
 }
 
 /**
+ * What one expense does to each person's balance, in paise: what they paid minus their share.
+ * Positive = they get money back for it; negative = they owe for it. Only people involved appear.
+ */
+export function expenseEffect(amount: number, payers: Contribution[], splitWith: string[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const add = (id: string, v: number) => out.set(id, (out.get(id) ?? 0) + v);
+  for (const p of payers) add(p.id, p.amount);
+  for (const [id, share] of equalShares(amount, splitWith)) add(id, -share);
+  return out;
+}
+
+/** "Rs 400" when every share is equal, "Rs 333.33–Rs 333.34" when rounding makes them differ by a paisa. */
+export function shareText(amount: number, count: number): string {
+  if (count <= 0) return formatMoney(0);
+  const low = Math.floor(amount / count);
+  return amount % count === 0 ? formatMoney(low) : `${formatMoney(low)}–${formatMoney(low + 1)}`;
+}
+
+/**
  * Net balance per person in paise.
  * Positive = others owe them (they get money back). Negative = they owe.
  */
@@ -62,8 +91,7 @@ export function balances(group: Group): Map<string, number> {
   const add = (id: string, v: number) => bal.set(id, (bal.get(id) ?? 0) + v);
   for (const e of group.entries) {
     if (e.kind === 'expense') {
-      add(e.paidBy, e.amount);
-      for (const [id, share] of equalShares(e.amount, e.splitWith)) add(id, -share);
+      for (const [id, v] of expenseEffect(e.amount, payersOf(e), e.splitWith)) add(id, v);
     } else {
       add(e.from, e.amount);
       add(e.to, -e.amount);
@@ -99,7 +127,7 @@ export function totalSpent(group: Group): number {
 /** True if the person appears in any expense or payment, so removing them would break the maths. */
 export function personIsUsed(group: Group, id: string): boolean {
   return group.entries.some(e =>
-    e.kind === 'expense' ? e.paidBy === id || e.splitWith.includes(id) : e.from === id || e.to === id);
+    e.kind === 'expense' ? payersOf(e).some(p => p.id === id) || e.splitWith.includes(id) : e.from === id || e.to === id);
 }
 
 const inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -110,6 +138,14 @@ export function formatMoney(paise: number): string {
   const rupees = Math.abs(paise) / 100;
   const s = paise % 100 === 0 ? inr.format(rupees) : inr2.format(rupees);
   return `${paise < 0 ? '−' : ''}Rs ${s}`;
+}
+
+/** "250.5" → 25050 paise, "" → 0; null if not a valid amount of zero or more. */
+export function parseMoneyOrZero(input: string): number | null {
+  if (!input.trim()) return 0;
+  const n = Number(input.replace(/,/g, '').trim());
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
 }
 
 /** "250.5" → 25050 paise; null if not a positive amount. */

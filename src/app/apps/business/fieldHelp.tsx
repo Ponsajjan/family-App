@@ -319,7 +319,7 @@ export function InfoButton({ helpKey, live, formula }: {
       </button>
       {open && (
         <PopupModal title={help.title} onClose={() => setOpen(false)}>
-          <div className="overflow-y-auto text-sm space-y-3 pb-2 font-normal">
+          <div className="text-sm space-y-3 pb-2 font-normal">
             {help.stands && (
               <div>
                 <h3 className="text-xs font-semibold uppercase opacity-60">Stands for</h3>

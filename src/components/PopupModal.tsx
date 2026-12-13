@@ -41,8 +41,11 @@ export default function PopupModal({ title, onClose, children }: PopupModalProps
                 <CloseIcon aria-hidden="true" />
               </button>
             </div>
-            {/* Content */}
-            {children}
+            {/* Content: the one scroll area. -mr-3/pr-3 pushes the scrollbar into the card's side
+                padding, so content keeps a gap from it but still lines up with the header. */}
+            <div className="min-h-0 flex-1 overflow-y-auto -mr-3 pr-3">
+              {children}
+            </div>
           </div>
         </div>
       </div>

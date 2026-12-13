@@ -7,8 +7,8 @@ import Container from "@/components/Container";
 import PopupModal from "@/components/PopupModal";
 import DropdownSelect from "@/components/DropdownSelect";
 import {
-  balances, equalShares, formatMoney, newId, parseMoney, personIsUsed, settleUp, totalSpent,
-  type Entry, type Expense, type Group, type Person,
+  balances, expenseEffect, formatMoney, newId, parseMoney, parseMoneyOrZero, payersOf, personIsUsed, settleUp, shareText, totalSpent,
+  type Contribution, type Entry, type Expense, type Group, type Person,
 } from "@/utils/splitUtils";
 
 const STORAGE_KEY = 'split-bills-v1';
@@ -364,13 +364,14 @@ function GroupView({ group, onBack, onChange, onDelete }: {
 }
 
 function describeExpense(e: Expense, nameOf: (id: string) => string, groupSize: number): string {
-  const shares = equalShares(e.amount, e.splitWith);
-  const each = formatMoney(Math.floor(e.amount / Math.max(1, e.splitWith.length)));
-  const roughly = new Set(shares.values()).size > 1 ? 'about ' : '';
   const between = e.splitWith.length === groupSize
     ? `everyone (${e.splitWith.length})`
     : e.splitWith.map(nameOf).join(', ');
-  return `${nameOf(e.paidBy)} paid · split between ${between} · ${roughly}${each} each`;
+  const payers = payersOf(e);
+  const paid = payers.length === 1
+    ? `${nameOf(payers[0].id)} paid`
+    : payers.map(p => `${nameOf(p.id)} paid ${formatMoney(p.amount)}`).join(', ');
+  return `${paid} · split between ${between} · ${shareText(e.amount, e.splitWith.length)} share each`;
 }
 
 // ---------- Add expense ----------
@@ -381,6 +382,9 @@ function ExpenseForm({ people, onClose, onSave }: {
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [paidBy, setPaidBy] = useState(people[0]?.id ?? '');
+  // Several payers: each person's contribution as typed (empty = didn't pay).
+  const [multi, setMulti] = useState(false);
+  const [paidAmounts, setPaidAmounts] = useState<Record<string, string>>({});
   // Empty = split with everyone. Otherwise only the people picked.
   const [picked, setPicked] = useState<string[]>([]);
   const everyone = picked.length === 0;
@@ -390,11 +394,26 @@ function ExpenseForm({ people, onClose, onSave }: {
   const paise = parseMoney(amount);
   const chip = "px-4 py-2 text-sm rounded border";
   const chipOn = "bg-accent_color_hover text-accent_contrast border-transparent";
+  // Contributions in paise, in group order; null where the input isn't a valid amount.
+  const contributions = people.map(p => ({ id: p.id, amount: parseMoneyOrZero(paidAmounts[p.id] ?? '') }));
+  const badContribution = contributions.some(c => c.amount === null);
+  const payers: Contribution[] = multi
+    ? contributions.filter((c): c is Contribution => (c.amount ?? 0) > 0)
+    : paidBy ? [{ id: paidBy, amount: paise ?? 0 }] : [];
+  const paidTotal = payers.reduce((t, p) => t + p.amount, 0);
+  const left = (paise ?? 0) - paidTotal;
+  const payerIds = payers.map(p => p.id);
+
   const errors = {
     title: !title.trim() ? 'Say what it was for.' : '',
     amount: paise === null ? 'Enter an amount above 0.' : '',
+    payers: !multi || paise === null ? ''
+      : badContribution ? 'Amounts paid must be numbers of 0 or more.'
+        : payers.length === 0 ? 'Enter how much each person paid.'
+          : left > 0 ? `${formatMoney(left)} of the total isn’t assigned to anyone yet.`
+            : left < 0 ? `The amounts paid add up to ${formatMoney(-left)} more than the total.` : '',
   };
-  const valid = !errors.title && !errors.amount;
+  const valid = !errors.title && !errors.amount && !errors.payers;
 
   // Unpicking the last person falls back to everyone.
   const toggle = (id: string) =>
@@ -406,15 +425,18 @@ function ExpenseForm({ people, onClose, onSave }: {
     if (!valid || paise === null) return;
     // Keep the group's order so the list reads naturally.
     const ordered = people.map(p => p.id).filter(id => splitWith.includes(id));
+    // One contributor is saved the simple way, exactly like a single payer.
+    const several = payers.length > 1;
     onSave({
-      kind: 'expense', id: newId(), title: title.trim(), amount: paise, paidBy, splitWith: ordered,
+      kind: 'expense', id: newId(), title: title.trim(), amount: paise, paidBy: payers[0]?.id ?? paidBy, splitWith: ordered,
+      ...(several ? { payers } : {}),
       date: new Date().toISOString(),
     });
   };
 
   return (
     <PopupModal title="Add an expense" onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto pb-1" noValidate>
+      <form onSubmit={submit} className="flex flex-col gap-4 pb-1" noValidate>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">What was it for?</span>
           <input autoFocus value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Dinner, Petrol, Hotel" maxLength={60} className={field} />
@@ -430,12 +452,68 @@ function ExpenseForm({ people, onClose, onSave }: {
           {tried && errors.amount && <span role="alert" className="text-xs text-red-500">{errors.amount}</span>}
         </label>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Who paid?</span>
-          <DropdownSelect value={paidBy} onChange={e => setPaidBy(e.target.value)}>
-            {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </DropdownSelect>
-        </label>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">Who paid?</legend>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium" aria-hidden="true">Who paid?</span>
+            {/* Sliding toggle in the style of the Add / Edit switch, slimmed down to sit beside the title. */}
+            <div role="group" aria-label="How it was paid" className="relative grid grid-cols-2 p-0.5 border border-border_active rounded-full select-none">
+              <span
+                className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-accent_color_hover transition-transform duration-300 ease-out ${multi ? 'translate-x-full' : 'translate-x-0'}`}
+                aria-hidden="true"
+              />
+              {([false, true] as const).map(m => (
+                <button
+                  key={String(m)}
+                  type="button"
+                  onClick={() => setMulti(m)}
+                  aria-pressed={multi === m}
+                  title={m ? 'Two or more people paid part of it' : 'One person paid the full amount'}
+                  className={`relative z-10 px-4 py-1 text-xs font-medium rounded-full transition-colors duration-300 ${multi === m ? 'text-accent_contrast' : 'text-text_color opacity-70 md:hover:opacity-100'}`}
+                >
+                  {m ? 'Split' : 'Full'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <span className="text-xs opacity-70">
+            {multi ? 'Two or more people each paid part of the bill.' : 'One person paid the full amount.'}
+          </span>
+          {!multi ? (
+            <DropdownSelect aria-label="Who paid" value={paidBy} onChange={e => setPaidBy(e.target.value)}>
+              {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </DropdownSelect>
+          ) : (
+            <>
+              <ul className="flex flex-col gap-1.5">
+                {people.map(p => (
+                  <li key={p.id} className="flex items-center gap-2">
+                    <label htmlFor={`paid-${p.id}`} className="flex-1 text-sm truncate">{p.name}</label>
+                    <span className="w-36 shrink-0 flex items-center border border-border_color rounded-md bg-field_color focus-within:border-border_active">
+                      <span className="pl-2 text-sm opacity-60">Rs</span>
+                      <input
+                        id={`paid-${p.id}`}
+                        type="number" inputMode="decimal" min={0} step="0.01" placeholder="0"
+                        value={paidAmounts[p.id] ?? ''}
+                        onChange={e => setPaidAmounts(a => ({ ...a, [p.id]: e.target.value }))}
+                        className="w-full p-2 bg-transparent outline-none text-sm"
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {paise !== null && !badContribution && !(tried && errors.payers) && (
+                <span className={`text-xs ${left === 0 ? 'text-green-600' : 'opacity-70'}`} aria-live="polite">
+                  {left === 0 ? `✓ Adds up to ${formatMoney(paise)}`
+                    : left > 0 ? `${formatMoney(left)} left to assign`
+                      : `${formatMoney(-left)} too much`}
+                </span>
+              )}
+              {tried && errors.payers && <span role="alert" className="text-xs text-red-500">{errors.payers}</span>}
+              <span className="text-xs opacity-70">Leave empty anyone who didn’t pay. The amounts must add up to the total.</span>
+            </>
+          )}
+        </fieldset>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium mb-1 flex items-center justify-between w-full">
@@ -460,7 +538,7 @@ function ExpenseForm({ people, onClose, onSave }: {
                   aria-pressed={on}
                   className={`${chip} ${on ? chipOn : 'border-border_color md:hover:bg-field_hover'}`}
                 >
-                  {p.name}{p.id === paidBy && <span className="ml-1 text-xs opacity-70">(paid)</span>}
+                  {p.name}{payerIds.includes(p.id) && <span className="ml-1 text-xs opacity-70">(paid)</span>}
                 </button>
               );
             })}
@@ -469,16 +547,20 @@ function ExpenseForm({ people, onClose, onSave }: {
             Pick everyone the cost was for, including whoever paid if they shared it too.
             Leave someone out only if it wasn’t for them.
           </span>
-          {!everyone && !picked.includes(paidBy) && (
-            <span className="text-xs p-2 rounded border border-border_color bg-main_background">
-              {people.find(p => p.id === paidBy)?.name} paid but isn’t in the split, so the others will owe them the
-              full amount. (for example, they bought it for someone else).
+          {!everyone && payerIds.filter(id => !picked.includes(id)).map(id => (
+            <span key={id} className="text-xs p-2 rounded border border-border_color bg-main_background">
+              {people.find(p => p.id === id)?.name} paid but isn’t in the split, so the others will owe them
+              {payerIds.length > 1 ? ' everything they paid' : ' the full amount'} (for example, they bought it for someone else).
             </span>
-          )}
+          ))}
           {paise !== null && splitWith.length > 0 && (
-            <span className="text-sm opacity-80">
-              {formatMoney(Math.floor(paise / splitWith.length))} each{paise % splitWith.length ? ' (roughly)' : ''}
-            </span>
+            <ExpensePreview
+              amount={paise}
+              splitCount={splitWith.length}
+              // Who owes what is only known once the amounts paid add up to the total.
+              effect={!errors.payers && left === 0 ? expenseEffect(paise, payers, splitWith) : null}
+              people={people}
+            />
           )}
         </fieldset>
 
@@ -488,6 +570,36 @@ function ExpenseForm({ people, onClose, onSave }: {
         </div>
       </form>
     </PopupModal>
+  );
+}
+
+/** Bottom of the expense form: each share, then what this expense means for each person. */
+function ExpensePreview({ amount, splitCount, effect, people }: {
+  amount: number; splitCount: number; effect: Map<string, number> | null; people: Person[];
+}) {
+  const rows = effect ? people.filter(p => effect.has(p.id)) : [];
+  return (
+    <div className="flex flex-col gap-1.5 p-3 rounded-md border border-border_color bg-main_background" aria-live="polite">
+      <span className="text-sm">
+        Each share: <b>{shareText(amount, splitCount)}</b>
+        {amount % splitCount !== 0 && <span className="text-xs opacity-60"> (split to the paisa)</span>}
+      </span>
+      {rows.length > 0 && (
+        <ul className="flex flex-col gap-0.5 text-sm">
+          {rows.map(p => {
+            const v = effect!.get(p.id) ?? 0;
+            return (
+              <li key={p.id} className="flex justify-between gap-3">
+                <span>{p.name}</span>
+                {v > 0 ? <span className="text-green-600">gets back {formatMoney(v)}</span>
+                  : v < 0 ? <span className="text-red-600">owes {formatMoney(-v)}</span>
+                    : <span className="opacity-60">even</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -530,7 +642,7 @@ function Example({ children }: { children: React.ReactNode }) {
 
 function HelpContent() {
   return (
-    <div className="flex flex-col gap-5 overflow-y-auto pr-1 pb-2">
+    <div className="flex flex-col gap-5 pb-2">
       <HelpSection title="The idea">
         <p>
           When people share costs, one person usually pays and the others owe them their part. Write down each cost here
@@ -554,7 +666,10 @@ function HelpContent() {
         <ul className="list-disc pl-5 flex flex-col gap-1">
           <li><b>What was it for?</b> A short name, like “Dinner” or “Petrol”.</li>
           <li><b>How much?</b> The full amount that was paid.</li>
-          <li><b>Who paid?</b> The person who actually handed over the money.</li>
+          <li>
+            <b>Who paid?</b> Whoever actually handed over the money. Leave the switch on <b>Full</b> when one person paid
+            it all, or switch to <b>Split</b> when two or more people each paid part of it.
+          </li>
           <li><b>Split equally between:</b> everyone the cost was <i>for</i>. The amount is divided equally between them.</li>
         </ul>
       </HelpSection>
@@ -571,8 +686,30 @@ function HelpContent() {
           Ravi gets back <b>Rs 600</b>.
         </Example>
         <p>
-          <b>Everyone</b> is selected by default, so for most expenses you don’t need to change anything. The payer’s
-          chip is marked <b>(paid)</b> so you can see them in the list.
+          <b>Everyone</b> is selected by default, so for most expenses you don’t need to change anything. Everyone who
+          paid has <b>(paid)</b> next to their name so you can see them in the list.
+        </p>
+      </HelpSection>
+
+      <HelpSection title="When two or more people paid">
+        <p>
+          Sometimes a bill is paid together, for example two people each put in part of the hotel bill. Under
+          <b> Who paid?</b> switch from <b>Full</b> (one person paid it all) to <b>Split</b> and type how much each person paid. The amounts must add up to the
+          total; the form shows how much is still left to assign.
+        </p>
+        <Example>
+          <b>A Rs 3,000 hotel bill: Ravi pays Rs 2,000 and Anu pays Rs 1,000. It was for Ravi, Anu and Sam.</b><br />
+          Each share is Rs 1,000.<br />
+          Ravi paid Rs 1,000 more than his share, Anu paid exactly her share, Sam paid nothing.<br />
+          So Sam owes Ravi <b>Rs 1,000</b>, and Anu owes nothing.
+        </Example>
+        <p>
+          The <b>Full / Split</b> switch is only about <b>who paid</b>. Who the cost was <i>for</i> is still chosen
+          under <b>Split equally between</b>, and the shares are worked out the same way.
+        </p>
+        <p>
+          If someone paid part of the bill but it wasn’t for them, leave them out of <b>Split equally between</b>.
+          They’ll get back everything they put in.
         </p>
       </HelpSection>
 
@@ -633,8 +770,8 @@ function HelpContent() {
       <HelpSection title="Paise and rounding">
         <p>
           When an amount doesn’t divide evenly, shares differ by at most 1 paisa. For example, Rs 10 between three
-          people is Rs 3.34 + Rs 3.33 + Rs 3.33. Nothing is ever lost or added. That’s why some shares say “roughly”
-          or “about”.
+          people is Rs 3.34 + Rs 3.33 + Rs 3.33. Nothing is ever lost or added. That’s why such shares are shown as a
+          range, like “Rs 3.33–Rs 3.34”.
         </p>
       </HelpSection>
 

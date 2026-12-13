@@ -244,7 +244,7 @@ export default function SudokuPage() {
   const pickerBody = (
     <>
     {step === 'size' ? (
-      <div className="flex flex-col gap-3 md:gap-4 overflow-y-auto">
+      <div className="flex flex-col gap-3 md:gap-4">
         {canContinue && game && (
           <button type="button" autoFocus className={choice(true)} onClick={continueGame}>
             <span className="flex flex-col">
@@ -273,7 +273,7 @@ export default function SudokuPage() {
         ))}
       </div>
     ) : (
-      <div className="flex flex-col gap-3 md:gap-4 overflow-y-auto">
+      <div className="flex flex-col gap-3 md:gap-4">
         <span className="text-sm opacity-70 mb-1">Size: {SIZES.find(sz => sz.key === pickedSize)?.label}</span>
         {DIFFICULTIES.map(d => {
           const current = !!game && d.key === game.difficulty && pickedSize === game.size;

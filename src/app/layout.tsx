@@ -1,6 +1,7 @@
 import Inter from "next/font/local";
 import "./globals.css";
 import ClientLayout from "./ClientLayout";
+import { contrastInitScript } from "@/utils/contrast";
 import { Metadata, Viewport } from "next";
 
 const inter = Inter({ src: "../../public/fonts/InterVariable.woff2" });
@@ -74,7 +75,10 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: contrastInitScript }} />
+      </head>
       <body className={`${inter.className} font-inter-fallback h-full bg-main_background`} suppressHydrationWarning={true}>
         <ClientLayout>{children}</ClientLayout>
       </body>

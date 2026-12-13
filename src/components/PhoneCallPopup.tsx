@@ -9,7 +9,7 @@ interface PhoneCallPopupProps {
 export default function PhoneCallPopup({ numbers, onClose }: PhoneCallPopupProps) {
   return (
     <PopupModal title="Select Phone Number" onClose={onClose}>
-      <div className="space-y-2 overflow-y-auto flex-1 min-h-0 pr-1">
+      <div className="space-y-2">
         {numbers.map((num, idx) => (
           <a
             key={idx}

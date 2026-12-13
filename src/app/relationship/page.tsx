@@ -40,7 +40,7 @@ function RelationshipLimitationsNotice() {
       </button>
       {showPopup && (
         <PopupModal title="Known Limitations" onClose={() => setShowPopup(false)}>
-          <div className="overflow-y-auto">
+          <div>
             <p className="text-sm opacity-75 mb-3">
               Relationship terms are computed automatically from the family tree data. Some kinds of relationships can come out approximate or incorrect for the reasons below:
             </p>

@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { RootState } from '@/store'
 import Link from 'next/link';
 import NotificationToggle from '@/components/NotificationToggle';
+import ContrastToggle from '@/components/ContrastToggle';
 
 export default function Terms() {
   const { loading, moderatorGroups } = useSelector((state: RootState) => state.terms);
@@ -11,6 +12,7 @@ export default function Terms() {
   return (
     <>
       <NotificationToggle />
+      <ContrastToggle />
       <div className="bg-field_color shadow-md border border-border_color rounded-lg p-4 mb-4">
         <h2 className="text-xl flex items-center font-medium md:font-semibold mb-4">
           {moderatorGroups.some(g => g.moderators.length > 1) || moderatorGroups.length > 1 ? 'Moderators' : 'Moderator'}

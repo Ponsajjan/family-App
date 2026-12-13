@@ -23,6 +23,27 @@
   --text_color: 0, 0, 0;
 }
 
+/* Background contrast levels (set via data-contrast on <html>, see ContrastToggle) */
+html[data-contrast="soft"] {
+  --main_background: 232, 230, 225;
+  --field_color: 242, 240, 235;
+  --field_hover: 220, 217, 210;
+  --accent_color: 45, 45, 45;
+  --accent_contrast: 242, 240, 235;
+  --border_color: 150, 146, 138;
+  --text_color: 45, 45, 45;
+}
+
+html[data-contrast="high"] {
+  --main_background: 255, 255, 255;
+  --field_color: 255, 255, 255;
+  --field_hover: 215, 215, 215;
+  --accent_color: 0, 0, 0;
+  --accent_contrast: 255, 255, 255;
+  --border_color: 0, 0, 0;
+  --text_color: 0, 0, 0;
+}
+
 ::-webkit-scrollbar {
   width: 0.25rem;
   height: 0.25rem;
