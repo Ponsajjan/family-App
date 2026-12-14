@@ -221,7 +221,7 @@ export default function ModeratorDashboard() {
                                     onClick={() => setShowChoosePopup(true)}
                                     aria-label={switchingAccount ? "Switching account" : "Switch family account"}
                                     disabled={switchingAccount}
-                                    className='border border-border_color flex items-center justify-between rounded-full p-1 cursor-pointer md:hover:bg-field_hover transition-colors relative bg-transparent text-inherit focus:outline-none disabled:cursor-not-allowed'
+                                    className='border border-border_color flex items-center justify-between rounded-full p-1 cursor-pointer md:hover:bg-field_hover transition-colors relative bg-field_color text-inherit focus:outline-none disabled:cursor-not-allowed'
                                 >
                                     {switchingAccount ? <Spinner className="w-6 h-6" /> : <SwitchMainAccount aria-hidden="true" />}
                                     {anyOtherAccountHasIssues && (
