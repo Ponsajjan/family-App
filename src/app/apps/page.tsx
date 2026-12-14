@@ -14,16 +14,34 @@ type AppCard = {
 
 const APPS: AppCard[] = [
   {
-    name: "Business",
-    description: "Check if a business idea is worth doing: break-even, profit, ROI and weak spots.",
-    href: "/apps/business",
-    icon: <BusinessIcon />,
+    name: "Mind Atlas",
+    description: "Interactive versions of well-known diagrams for emotions, moods, personality and relationships, from the flow chart to the Johari window.",
+    href: "/apps/atlas",
+    icon: <MindAtlasIcon />,
   },
   {
     name: "Sudoku",
     description: "Number puzzle in small (6×6) or large (9×9) size, with four difficulty levels, notes, hints and undo.",
     href: "/apps/sudoku",
     icon: <SudokuIcon />,
+  },
+  {
+    name: "Perspective Lab",
+    description: "Explore how you think, what drives you and how you see reality (Piaget, Maslow, Wilber), then the levels of consciousness, values and politics of others.",
+    href: "/apps/perspective",
+    icon: <PerspectiveIcon />,
+  },
+  {
+    name: "Money Lab",
+    description: "Budget with the 50/30/20 rule, watch a SIP grow, and plan your way out of debt with the avalanche or snowball method.",
+    href: "/apps/money",
+    icon: <MoneyIcon />,
+  },
+  {
+    name: "Time Budget",
+    description: "See where your hours go and how much free time you really have, from one day to your whole life in weeks.",
+    href: "/apps/time",
+    icon: <TimeBudgetIcon />,
   },
   {
     name: "Split Bills",
@@ -38,40 +56,22 @@ const APPS: AppCard[] = [
     icon: <BiasIcon />,
   },
   {
-    name: "Time Budget",
-    description: "See where your hours go and how much free time you really have, from one day to your whole life in weeks.",
-    href: "/apps/time",
-    icon: <TimeBudgetIcon />,
-  },
-  {
     name: "Work Planner",
     description: "Plan and finish tasks with Pomodoro, Eisenhower, Ivy Lee, 1-3-5, Kanban, Kaizen and other proven methods.",
     href: "/apps/planner",
     icon: <WorkPlannerIcon />,
   },
   {
+    name: "Business",
+    description: "Check if a business idea is worth doing: break-even, profit, ROI and weak spots.",
+    href: "/apps/business",
+    icon: <BusinessIcon />,
+  },
+  {
     name: "Philosophy Lab",
     description: "Work through a feeling with ideas from 60+ schools of thought, with a special focus on India, plus practices and journaling prompts for your own notebook.",
     href: "/apps/philosophy",
     icon: <PhilosophyIcon />,
-  },
-  {
-    name: "Money Lab",
-    description: "Budget with the 50/30/20 rule, watch a SIP grow, and plan your way out of debt with the avalanche or snowball method.",
-    href: "/apps/money",
-    icon: <MoneyIcon />,
-  },
-  {
-    name: "Mind Atlas",
-    description: "Interactive versions of well-known diagrams for emotions, moods, personality and relationships, from the flow chart to the Johari window.",
-    href: "/apps/atlas",
-    icon: <MindAtlasIcon />,
-  },
-  {
-    name: "Perspective Lab",
-    description: "Explore how you think, what drives you and how you see reality (Piaget, Maslow, Wilber), then the levels of consciousness, values and politics of others.",
-    href: "/apps/perspective",
-    icon: <PerspectiveIcon />,
   },
 ];
 
