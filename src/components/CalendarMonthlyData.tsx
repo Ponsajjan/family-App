@@ -52,7 +52,7 @@ export default function CalendarMonthlyData({ eventDatesValue, month, year, toda
 
     return (
       <section aria-label={title} className="w-full">
-        <div className="flex text-text_color items-center px-3 py-1 bg-field_color sticky top-12 md:top-3 z-10 cursor-default">
+        <div className="flex text-text_color items-center bg-main_background md:bg-field_color px-3 py-1 sticky top-12 md:top-3 z-10 cursor-default">
           <span className="pr-2 whitespace-nowrap">{title}</span>
           <span className="border-t border-border_color block w-full" aria-hidden="true"></span>
         </div>

@@ -208,7 +208,7 @@ export default function FamilyTreePage() {
             type="button"
             onClick={() => setShowChoosePopup(true)}
             aria-label={switchingAccount ? "Switching account" : "Switch family account"}
-            className="border border-border_color flex items-center justify-between rounded-md px-1 py-1 cursor-pointer bg-transparent text-inherit focus:outline-none"
+            className="border border-border_color bg-main_background flex items-center justify-between rounded-md px-1 py-1 cursor-pointer text-inherit focus:outline-none"
           >
             {switchingAccount ? <Spinner className="w-6 h-6" /> : <SwitchMainAccount />}
           </button>}

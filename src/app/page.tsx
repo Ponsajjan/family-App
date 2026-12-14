@@ -382,7 +382,7 @@ export default function Calendar() {
             </div>
           </div>
         </Container>
-        <div className="w-full lg:max-w-[36.25rem] mx-auto bg-field_color">
+        <div className="w-full lg:max-w-[36.25rem] mx-auto bg-main_background md:bg-field_color">
           {isLoading ? <Loading /> :
             datesList?.length > 0
               ? <CalendarMonthlyData eventDatesValue={eventDatesValue} month={month} year={year} todayISODate={calendarData?.todayISODate} currentISODate={currentISODate} setSelectedMemberId={HandlePopupData} />
