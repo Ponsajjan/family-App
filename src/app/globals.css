@@ -14,11 +14,11 @@
 
 /*same style of light  */
 :root {
-  --main_background: 235, 235, 235;
-  --field_color: 235, 235, 235;
+  --main_background: 245, 245, 245;
+  --field_color: 245, 245, 245;
   --field_hover: 230, 230, 230;
   --accent_color: 0, 0, 0;
-  --accent_contrast: 235, 235, 235;
+  --accent_contrast: 245, 245, 245;
   --border_color: 111, 111, 111;
   --text_color: 0, 0, 0;
 }

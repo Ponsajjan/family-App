@@ -43,7 +43,7 @@ export default function ContrastToggle() {
                 })}
             </div>
             <p className="mt-2 opacity-65 text-sm">
-                Adjust how the app&apos;s background stands out from text and cards.
+                Adjust background intensity for clear text and card visibility.
             </p>
         </div>
     );
