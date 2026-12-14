@@ -186,14 +186,14 @@ export const HAWKINS: [name: string, value: number][] = [
 
 // ═════════════════════════ How the maps roughly line up ═════════════════════════
 
-export const ALIGN: { spiral: SpiralId; kegan: string; logic: string; kohlberg: string }[] = [
-  { spiral: 'purple', kegan: '1–2', logic: '—', kohlberg: '1' },
-  { spiral: 'red', kegan: '2', logic: 'Opportunist', kohlberg: '1–2' },
-  { spiral: 'blue', kegan: '3', logic: 'Diplomat, Expert', kohlberg: '3–4' },
-  { spiral: 'orange', kegan: '4', logic: 'Achiever', kohlberg: '4–5' },
-  { spiral: 'green', kegan: '4–5', logic: 'Individualist', kohlberg: '5' },
-  { spiral: 'yellow', kegan: '5', logic: 'Strategist', kohlberg: '5–6' },
-  { spiral: 'turquoise', kegan: '5', logic: 'Alchemist', kohlberg: '6' },
+export const ALIGN: { spiral: SpiralId; piaget: string; maslow: string; kegan: string; logic: string; kohlberg: string }[] = [
+  { spiral: 'purple', piaget: 'Preoperational', maslow: 'Safety', kegan: '1–2', logic: '—', kohlberg: '1' },
+  { spiral: 'red', piaget: 'Preoperational to concrete', maslow: 'Safety', kegan: '2', logic: 'Opportunist', kohlberg: '1–2' },
+  { spiral: 'blue', piaget: 'Concrete operational', maslow: 'Belonging', kegan: '3', logic: 'Diplomat, Expert', kohlberg: '3–4' },
+  { spiral: 'orange', piaget: 'Formal operational', maslow: 'Esteem', kegan: '4', logic: 'Achiever', kohlberg: '4–5' },
+  { spiral: 'green', piaget: 'Early post-formal', maslow: 'Self-actualisation', kegan: '4–5', logic: 'Individualist', kohlberg: '5' },
+  { spiral: 'yellow', piaget: 'Post-formal', maslow: 'Self-actualisation', kegan: '5', logic: 'Strategist', kohlberg: '5–6' },
+  { spiral: 'turquoise', piaget: 'Post-formal', maslow: 'Self-transcendence', kegan: '5', logic: 'Alchemist', kohlberg: '6' },
 ];
 
 // ═════════════════════════ Read: how much complexity can they hold? (after Kegan) ═════════════════════════

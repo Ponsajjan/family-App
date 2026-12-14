@@ -241,6 +241,8 @@ function AlignMap() {
             <thead>
               <tr className="text-left">
                 <th className="p-2 border-b border-border_color">Spiral Dynamics</th>
+                <th className="p-2 border-b border-border_color">Piaget (thinking)</th>
+                <th className="p-2 border-b border-border_color">Maslow (main need)</th>
                 <th className="p-2 border-b border-border_color">Kegan order</th>
                 <th className="p-2 border-b border-border_color">Leadership level</th>
                 <th className="p-2 border-b border-border_color">Kohlberg stage</th>
@@ -254,6 +256,8 @@ function AlignMap() {
                     <td className="p-2 border-b border-border_color">
                       <span className="flex items-center gap-2"><span aria-hidden="true" className="w-3 h-3 rounded-[2px] shrink-0" style={{ background: s.color }} />{s.name}</span>
                     </td>
+                    <td className="p-2 border-b border-border_color">{a.piaget}</td>
+                    <td className="p-2 border-b border-border_color whitespace-nowrap">{a.maslow}</td>
                     <td className="p-2 border-b border-border_color">{a.kegan}</td>
                     <td className="p-2 border-b border-border_color">{a.logic}</td>
                     <td className="p-2 border-b border-border_color">{a.kohlberg}</td>
@@ -266,8 +270,8 @@ function AlignMap() {
         <Hint>Read from the bottom up. Each row is a rough match, for orientation only.</Hint>
       </Stage>
       <About
-        how={['Use whichever map fits the situation: Kegan for how someone handles complexity, Kohlberg for moral arguments, leadership levels at work, Spiral for values and culture.']}
-        source="The broad correspondence follows Ken Wilber’s Integral Psychology (2000) and Susanne Cook-Greuter’s work, simplified."
+        how={['Use whichever map fits the situation: Piaget for how someone reasons, Maslow for what they need, Kegan for how they handle complexity, Kohlberg for moral arguments, leadership levels at work, Spiral for values and culture.', 'The Piaget and Maslow columns are the most approximate: most adults can reason formally in some areas, and needs change with circumstances.']}
+        source="The broad correspondence follows the charts in Ken Wilber’s Integral Psychology (2000), which line up Piaget, Maslow, Graves, Kegan, Kohlberg and others, and Susanne Cook-Greuter’s work, simplified. Piaget’s stages describe how people can think; Maslow’s column is the need most often in focus at that level."
         caveat="An orientation aid, not an established equivalence." />
     </>
   );
