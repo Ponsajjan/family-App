@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Topnav from "@/components/Topnav";
 import Container from "@/components/Container";
-import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon, PhilosophyIcon, MoneyIcon, MindAtlasIcon } from "@/utils/Icons";
+import { BiasIcon, BusinessIcon, SplitBillsIcon, SudokuIcon, TimeBudgetIcon, WorkPlannerIcon, PhilosophyIcon, MoneyIcon, MindAtlasIcon, PerspectiveIcon } from "@/utils/Icons";
 
 type AppCard = {
   name: string;
@@ -66,6 +66,12 @@ const APPS: AppCard[] = [
     description: "Interactive versions of well-known diagrams for emotions, moods, personality and relationships, from the flow chart to the Johari window.",
     href: "/apps/atlas",
     icon: <MindAtlasIcon />,
+  },
+  {
+    name: "Perspective Lab",
+    description: "Explore how you think, what drives you and how you see reality (Piaget, Maslow, Wilber), then the levels of consciousness, values and politics of others.",
+    href: "/apps/perspective",
+    icon: <PerspectiveIcon />,
   },
 ];
 

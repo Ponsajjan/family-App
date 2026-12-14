@@ -1368,11 +1368,19 @@ export const MoneyIcon = () => {
 export const MindAtlasIcon = () => {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none">
-            {/* A quadrant chart with a curve and a plotted point */}
-            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M4 3.5v16.5h16.5" />
-            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M12 5v13M6 11.5h13" strokeDasharray="1.5 2.2" />
-            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M5.5 17c3-1 5-4 7-8s4-4.5 6.5-4.5" />
-            <circle fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" cx="16" cy="14.5" r="1.8" />
+            {/* A head in profile with a compass inside: a map of the mind */}
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M15.5 20.5v-3h2a1.5 1.5 0 0 0 1.5-1.5v-2.5l1.6-.7-1.8-3C18 5.8 15.3 3.5 12 3.5a7.5 7.5 0 0 0-5 13.1v3.9" />
+            <circle fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" cx="12.3" cy="10.5" r="3.3" />
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m13.6 9.2-.8 1.8-1.8.8.8-1.8z" />
+        </svg>
+    )
+}
+
+export const PerspectiveIcon = () => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none">
+            {/* An outward spiral: widening levels of awareness */}
+            <path fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="M10.5 13a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0a7.5 7.5 0 0 1 15 0" />
         </svg>
     )
 }
