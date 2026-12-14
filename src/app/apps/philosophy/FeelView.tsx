@@ -194,7 +194,7 @@ function CrisisNote({ strong }: { strong?: boolean }) {
     <p className={strong ? 'text-sm p-3 rounded-md border-2 border-border_active' : 'text-xs opacity-60 text-center'}>
       {strong ? 'That’s very strong. ' : ''}
       These ideas can help with everyday feelings but are not a replacement for care. If you feel unsafe or overwhelmed, please talk to someone you trust,
-      or call Tele-MANAS on <a href="tel:14416" className="underline">14416</a> (India, free, 24×7) or your local helpline.
+      or to a doctor or counsellor.
     </p>
   );
 }

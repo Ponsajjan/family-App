@@ -47,8 +47,8 @@ export default function BudgetView({ go }: { go: Go }) {
           ))}
         </div>
         <p role="status" className={`text-sm p-2 rounded-md border ${left < 0 ? 'border-2 border-border_active font-medium' : 'border-border_color'}`}>
-          {left > 0 && <>✓ {inr(left)} has no job yet. Zero-based budgeting would give it one, for example savings.</>}
-          {left === 0 && <>✓ Every rupee has a job: a zero-based budget.</>}
+          {left > 0 && <>✓ {inr(left)} is not planned for anything yet. Zero-based budgeting would plan it too, for example as savings.</>}
+          {left === 0 && <>✓ Every rupee is planned for: a zero-based budget.</>}
           {left < 0 && <>⚠ You plan to spend {inr(-left)} more than you earn. That gap usually ends up on a credit card.</>}
         </p>
       </section>

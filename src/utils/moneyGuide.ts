@@ -8,7 +8,7 @@ export type GuideSection = 'basics' | 'budget' | 'invest' | 'debt' | 'protect';
 
 export const GUIDE_SECTIONS: { id: GuideSection; label: string; intro: string }[] = [
   { id: 'basics', label: 'Money basics', intro: 'A few ideas that explain most of personal finance.' },
-  { id: 'budget', label: 'Budgeting methods', intro: 'Different ways to give every rupee a job. Pick the one you will actually keep doing.' },
+  { id: 'budget', label: 'Budgeting methods', intro: 'Different ways to plan every rupee. Pick the one you will actually keep doing.' },
   { id: 'invest', label: 'Simple investing', intro: 'Boring, low-cost and regular beats clever. These methods are popular because they work for ordinary people.' },
   { id: 'debt', label: 'Getting out of debt', intro: 'Stop the debt growing, choose an order, and keep going until it’s gone.' },
   { id: 'protect', label: 'Protect yourself', intro: 'Insurance, safety nets and avoiding scams: the defence that keeps the rest working.' },
@@ -86,7 +86,7 @@ export const GUIDE: GuideItem[] = [
   },
   {
     id: 'zero-based', name: 'Zero-based budget', section: 'budget', tool: 'budget',
-    idea: 'Give every rupee of income a job until nothing is left unassigned: spending, saving or debt. Income minus plan equals zero.',
+    idea: 'Plan every rupee of income until nothing is left unplanned: spending, saving or debt. Income minus plan equals zero.',
     how: ['List income.', 'List every expense, saving and debt payment.', 'Adjust until the difference is ₹0.'],
   },
   {

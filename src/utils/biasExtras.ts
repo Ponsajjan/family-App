@@ -320,7 +320,7 @@ const EXTRAS: Extra[] = [
     id: 194, name: "Berkson's Paradox", aka: "Collider Bias", category: 4,
     definition: "A false relationship appears between two traits because of how the sample was selected.",
     life: "Believing attractive people are rude, because you only notice people who are either very attractive or very nice.",
-    business: "Among hired candidates, great interviews seem to predict worse skills, because weak interviewers were only hired if highly skilled.",
+    business: "Among restaurants still open after five years, the ones in the best spots seem to serve worse food. A restaurant in a poor spot only survives if its food is great, so among the survivors, good location and good food look like opposites.",
     correction: "Ask how the data was filtered before trusting a correlation found in it.",
     related: [60, 59],
   },

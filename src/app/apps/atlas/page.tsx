@@ -57,7 +57,7 @@ const CHARTS: { id: string; name: string; category: Category; by: string; blurb:
 /** Charts in the order the gallery shows them, for the previous / next links. */
 const ORDERED = CATEGORIES.flatMap(c => CHARTS.filter(x => x.category === c.id));
 
-export default function MindChartsPage() {
+export default function MindAtlasPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -98,7 +98,7 @@ export default function MindChartsPage() {
             <>
               <BackLink href="/apps" label="Apps" className="-mb-3" />
               <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold">Mind Charts</h1>
+                <h1 className="text-2xl font-semibold">Mind Atlas</h1>
                 <p className="text-sm opacity-70">
                   {CHARTS.length} well-known diagrams for understanding emotions, moods, personality and relationships. Each one is interactive: place yourself on it and see what it suggests.
                 </p>

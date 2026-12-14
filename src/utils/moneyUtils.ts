@@ -97,7 +97,7 @@ export const bucketTotal = (b: Budget, buckets: Bucket[]) =>
 
 /**
  * One box per 1% of income, coloured by category (largest-remainder rounding).
- * `null` is money not yet given a job. Boxes past 100 mean spending above income.
+ * `null` is money not yet planned for anything. Boxes past 100 mean spending above income.
  */
 export function budgetBoxes(b: Budget): (string | null)[] {
   if (b.income <= 0) return [];

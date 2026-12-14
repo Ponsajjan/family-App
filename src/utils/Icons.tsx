@@ -1365,7 +1365,7 @@ export const MoneyIcon = () => {
     )
 }
 
-export const MindChartsIcon = () => {
+export const MindAtlasIcon = () => {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" width="1.875rem" height="1.875rem" viewBox="0 0 24 24" fill="none">
             {/* A quadrant chart with a curve and a plotted point */}

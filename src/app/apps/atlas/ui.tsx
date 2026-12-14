@@ -1,4 +1,4 @@
-/** Shared drawing helpers and page pieces for the Mind Charts app. */
+/** Shared drawing helpers and page pieces for the Mind Atlas app. */
 
 export const TEXT = 'rgba(var(--text_color))';
 export const LINE = 'rgba(var(--border_color))';
