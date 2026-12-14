@@ -345,7 +345,7 @@ export default function MemberList({
 
   return (
     <Container className="relative">
-      <div className="border-b border-border_color bg-main_background z-10 relative">
+      <div className="border-b border-border_color bg-field_color z-10 relative">
         <div className="w-full p-3 border-b border-border_color">
           <div className="relative flex gap-2">
             <Input
@@ -427,7 +427,7 @@ export default function MemberList({
           <>
             {members.map((member) =>
               member.gender === 'Letter' ? (
-                <div key={member.id} className="flex text-text_color items-center px-3 bg-main_background sticky top-0 z-10">
+                <div key={member.id} className="flex text-text_color items-center px-3 bg-field_color sticky top-0 z-10">
                   <span className="font-medium md:font-semibold pr-1">{member.name}</span>
                   <span className="border-t border-border_color block w-full"></span>
                 </div>

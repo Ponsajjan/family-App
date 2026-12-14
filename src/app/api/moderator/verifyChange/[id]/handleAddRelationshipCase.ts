@@ -129,7 +129,7 @@ export async function handleAddRelationshipCase(member: any, changeData: any) {
 
   // Generate HTML response
   const htmlContent = `
-    <div class="space-y-2 bg-main_background text-text_color">
+    <div class="space-y-2 text-text_color">
       <div class="italic mb-4">---- ${escapeHtml(changeData.type || 'Add Relationship')} ----</div>
       
       <div class="flex">

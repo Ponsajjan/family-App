@@ -99,7 +99,7 @@ function PersonPickerCard({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`w-full text-left outline rounded-md px-4 py-3 flex items-center gap-3 hover:outline-2 hover:outline-accent_color cursor-pointer disabled:cursor-not-allowed disabled:opacity-65 ${active ? 'outline-2 outline-accent_color' : 'outline-1 outline-border_color'}`}
+      className={`w-full text-left outline rounded-md bg-field_color px-4 py-3 flex items-center gap-3 hover:outline-2 hover:outline-accent_color cursor-pointer disabled:cursor-not-allowed disabled:opacity-65 ${active ? 'outline-2 outline-accent_color' : 'outline-1 outline-border_color'}`}
     >
       <div className="flex-1">
         <p className="text-xs mb-1">{label}</p>

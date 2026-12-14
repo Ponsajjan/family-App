@@ -250,8 +250,8 @@ const ChangeRequestView = ({
   if (!data && !loading) return <div className='p-4 loading-text'>No data found</div>;
   if (!currentRequestId) return null;
   return (
-    <Container className='text-text_color relative bg-main_background'>
-      <div className='p-4 sticky top-0 z-10 bg-main_background border-b border-border_color'>
+    <Container className='text-text_color relative'>
+      <div className='p-4 sticky top-0 z-10 border-b border-border_color bg-field_color'>
         <div onClick={() => setShowDetails(false)} className='absolute top-4 right-4 border border-border_color rounded-md cursor-pointer'>
           <CloseIcon />
         </div>

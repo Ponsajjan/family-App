@@ -48,7 +48,7 @@ export default function CalendarMemberDetail({ memberId }: any) {
   const data = swrResult?.data;
 
   return (
-    <div className='text-text_color bg-main_background scroll-stable'>
+    <div className='text-text_color bg-field_color scroll-stable'>
       {error ? (
         <div className='p-6 pr-8'>Error: {error.message || 'Error fetching data'}</div>
       ) : !data && !loadingDetails ? (

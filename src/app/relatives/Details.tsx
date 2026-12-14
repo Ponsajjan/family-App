@@ -54,7 +54,7 @@ export default function Details({ showDetails, showMember, openDetails }: any) {
   const data = swrResult?.data;
 
   return (
-    <Container className='text-text_color bg-main_background relative'>
+    <Container className='text-text_color bg-field_color relative'>
       {/* Sticky Close Button Container */}
       <div className="sticky top-0 z-30 h-0 w-full pointer-events-none">
         <div className="relative w-full h-0">

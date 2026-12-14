@@ -6,10 +6,10 @@ function MemberDetails({ data }: { data: any }) {
     return (
         <>
             {/* Header Section */}
-            <div className='sticky top-0 z-10 bg-main_background pt-4 pb-2.5 md:pb-1 px-4 border-b border-border_color/40'>
+            <div className='sticky top-0 z-10 bg-field_color pt-4 pb-2.5 md:pb-1 px-4 border-b border-border_color/40'>
                 <div className='flex gap-2 items-center w-full pb-1.5 md:pb-3'>
                     <div
-                        className='border border-border_color p-2 rounded-md relative'
+                        className='border border-border_color p-2 rounded-md bg-main_background relative'
                         aria-label={`${data.generalInformation.gender}${data.generalInformation.deceased ? ', deceased' : ''}`}
                         role="img"
                     >

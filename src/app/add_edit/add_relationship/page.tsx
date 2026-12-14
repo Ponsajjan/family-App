@@ -159,7 +159,7 @@ export default function AddRelationshipDetails() {
         logout();
         return;
       }
-      
+
       const result = await response.json();
       if (!response.ok) {
         const errorMsg = result.error || "Failed to update member";

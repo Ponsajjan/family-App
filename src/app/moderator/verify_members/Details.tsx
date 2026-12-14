@@ -190,7 +190,7 @@ export default function NewMemberDetails({
     if (!showDetailsFor.id) return null;
 
     return (
-        <Container className='text-text_color relative bg-main_background'>
+        <Container className='text-text_color relative bg-field_color'>
             {/* Sticky Close Button Container */}
             <div className="sticky top-0 z-30 h-0 w-full pointer-events-none">
                 <div className="relative w-full h-0">
@@ -204,10 +204,10 @@ export default function NewMemberDetails({
             </div>
             {loadingDetails ? <Loading /> : (
                 <>
-                    <div className='p-4 sticky top-0 z-10 bg-main_background border-b border-border_color pb-1.5 md:pb-3'>
-                        {deleted && <div className='bg-field_color text-text_color p-2 border border-border_color border-dashed rounded-md mt-8 mb-2'><span className='inline-block align-bottom pr-1'><Info /></span>Member deleted</div>}
+                    <div className='p-4 sticky top-0 z-10 bg-field_color border-b border-border_color pb-1.5 md:pb-3'>
+                        {deleted && <div className='bg-field_hover text-text_color p-2 border border-border_color border-dashed rounded-md mt-8 mb-2'><span className='inline-block align-bottom pr-1'><Info /></span>Member deleted</div>}
                         <div className='flex gap-2 items-center w-full'>
-                            <div className='border border-border_color p-2 rounded-md relative'>
+                            <div className='border border-border_color p-2 rounded-md bg-main_background relative'>
                                 {data?.generalInformation.gender === 'Male' ? <Male2 /> : <Female2 />}
                                 {data?.generalInformation.deceased && <span className='absolute -bottom-2 -right-2'><Condolences /></span>}
                             </div>

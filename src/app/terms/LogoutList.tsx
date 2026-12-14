@@ -38,7 +38,7 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
                 // of the same family) needs it. Done only after a successful
                 // removal so a failed switch doesn't unsubscribe a listed
                 // account. Non-blocking.
-                syncPushNotificationsForLoggedInAccounts().catch(() => {});
+                syncPushNotificationsForLoggedInAccounts().catch(() => { });
             }
         } finally {
             removingRef.current = false;
@@ -170,7 +170,7 @@ function LogoutList({ showLogout, handleSidePanelToggle }: { showLogout: boolean
 
     return (
         <>
-            <div className='sticky top-0 z-20 bg-main_background px-4 h-12 font-semibold border-b border-border_color text-text_color flex items-center justify-between'>
+            <div className='sticky top-0 z-20 px-4 h-12 bg-field_color font-semibold border-b border-border_color text-text_color flex items-center justify-between'>
                 <div>{loggingOut ? "Logging out..." : "Accounts"}</div>
                 <div onClick={() => handleSidePanelToggle(false)} className='border border-border_color rounded-md cursor-pointer'>
                     <CloseIcon />

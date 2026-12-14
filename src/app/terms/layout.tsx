@@ -59,7 +59,7 @@ export default function TermsLayout({ children }: Readonly<{ children: React.Rea
                     type="button"
                     onClick={() => handleSidePanelToggle('switchLogin')}
                     disabled={loading}
-                    className={`ml-auto mr-0 border border-border_color flex items-center justify-between rounded-md px-1 py-1 bg-transparent text-inherit focus:outline-none ${loading ? 'opacity-55 cursor-wait' : 'cursor-pointer'}`}
+                    className={`ml-auto mr-0 border border-border_color flex items-center justify-between rounded-md px-1 py-1 bg-main_background text-inherit focus:outline-none ${loading ? 'opacity-55 cursor-wait' : 'cursor-pointer'}`}
                     title="Switch Account"
                 >
                     <SwitchLogin />

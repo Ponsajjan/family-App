@@ -241,7 +241,7 @@ export default function Calendar() {
     <div className="w-full">
       <Topnav>
         {(isFuture || isPast) && (
-          <div className="ml-auto mr-0 border border-border_color rounded-md p-1 flex items-center">
+          <div className="ml-auto mr-0 border border-border_color bg-main_background rounded-md p-1 flex items-center">
             {isFuture ? (
               <button className="cursor-pointer hover:bg-field_color transition-colors" onClick={resetToCurrentMonth} aria-label="Jump to current month">
                 <SkipBack aria-hidden="true" />
@@ -327,7 +327,7 @@ export default function Calendar() {
             </div>
 
             <div onClick={() => { setShowPopup(false); setCanGoBackToDate(false); }} className={`fixed md:hidden ${showPopup ? 'top-0 bg-gray-500/60' : 'bottom-full delay-[600ms] bg-gray-300/5'} inset-0 z-[100] transition-all duration-500 ease-in-out`} aria-hidden="true" />
-            <div className={`md:static z-[101] fixed left-0 right-0 top-full bg-main_background overflow-hidden md:mt-8 ${showPopup ? 'z-[100] max-h-[80vh] md:max-h-none rounded-t-lg md:border border-border_color -translate-y-full md:translate-y-0' : 'md:w-0 translate-y-0 invisible md:h-0'} transition-all duration-500 ease-in-out md:transition-none md:duration-0 w-full mx-auto`}>
+            <div className={`md:static z-[101] fixed left-0 right-0 top-full bg-field_color overflow-hidden md:mt-8 ${showPopup ? 'z-[100] max-h-[80vh] md:max-h-none rounded-t-lg md:border border-border_color -translate-y-full md:translate-y-0' : 'md:w-0 translate-y-0 invisible md:h-0'} transition-all duration-500 ease-in-out md:transition-none md:duration-0 w-full mx-auto`}>
               <div className={`relative overflow-x-hidden max-h-[80vh] overflow-y-auto md:max-h-none ${showPopup ? 'visible transition-all ease-in-out' : 'invisible'}`}>
                 {/* Sticky Close Button Container */}
                 <div className="sticky top-0 z-30 h-0 w-full pointer-events-none">
@@ -347,7 +347,7 @@ export default function Calendar() {
                   const selectedIsToday = isToday(selected);
 
                   return (
-                    <div className="border-b sticky top-0 z-20 bg-main_background flex justify-between items-center border-border_color px-4 min-h-[3.2rem] py-1.5">
+                    <div className="border-b sticky top-0 z-20 bg-field_color flex justify-between items-center border-border_color px-4 min-h-[3.2rem] py-1.5">
                       <p className="flex flex-wrap items-end min-h-[1.875rem] pr-10">
                         {selectedIsToday &&
                           <>
@@ -364,7 +364,7 @@ export default function Calendar() {
                   );
                 })()}
                 {showPopupFor === 'member' && canGoBackToDate && (
-                  <div className="border-b sticky top-0 z-20 bg-main_background flex justify-between items-center border-border_color px-4 min-h-[3.2rem] py-1.5">
+                  <div className="border-b sticky top-0 z-20 flex justify-between items-center border-border_color px-4 min-h-[3.2rem] py-1.5">
                     <button
                       onClick={() => { setShowPopupFor('date'); setCanGoBackToDate(false); }}
                       className="group text-accent_color font-medium flex items-center gap-1"
@@ -382,7 +382,7 @@ export default function Calendar() {
             </div>
           </div>
         </Container>
-        <div className="w-full lg:max-w-[36.25rem] mx-auto">
+        <div className="w-full lg:max-w-[36.25rem] mx-auto bg-field_color">
           {isLoading ? <Loading /> :
             datesList?.length > 0
               ? <CalendarMonthlyData eventDatesValue={eventDatesValue} month={month} year={year} todayISODate={calendarData?.todayISODate} currentISODate={currentISODate} setSelectedMemberId={HandlePopupData} />

@@ -178,7 +178,7 @@ export default function FamilyTreePage() {
               onClick={openMemberList}
               aria-label="Find a member in the tree"
               title="Find a member"
-              className="border border-border_color flex items-center justify-between rounded-md px-1 py-1 cursor-pointer bg-transparent text-inherit focus:outline-none md:hover:bg-field_color"
+              className="border border-border_color flex items-center justify-between rounded-md px-1 py-1 cursor-pointer bg-main_background text-inherit focus:outline-none md:hover:bg-field_color"
             >
               <SearchIcon />
             </button>

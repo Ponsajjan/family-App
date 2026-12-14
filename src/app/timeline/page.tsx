@@ -36,7 +36,7 @@ function TimelineEventCard({ event, onClick }: { event: TimelineEvent; onClick: 
       {/* Dot on the timeline line */}
       <span
         aria-hidden="true"
-        className={`absolute -left-px top-1/2 -translate-x-1/2 w-3 h-3 rounded-full border-2 border-text_color ${isBirth ? 'bg-main_background' : 'bg-text_color'}`}
+        className={`absolute -left-px top-1/2 -translate-x-1/2 w-3 h-3 rounded-full border-2 border-text_color ${isBirth ? 'bg-field_color' : 'bg-text_color'}`}
       />
       <div
         role="button"

@@ -199,7 +199,7 @@ function SwitchLoginList({ showLogin, handleSidePanelToggle }: { showLogin: bool
 
     return (
         <>
-            <div className='sticky top-0 z-20 bg-main_background px-4 h-12 font-semibold border-b border-border_color text-text_color flex items-center justify-between'>
+            <div className='sticky top-0 z-20 px-4 h-12 bg-field_color font-semibold border-b border-border_color text-text_color flex items-center justify-between'>
                 <div>{switchingAccount ? "Adding..." : isToggling ? "Switching..." : "Multi-login"}</div>
                 <div onClick={() => handleSidePanelToggle(false)} className='border border-border_color rounded-md cursor-pointer'>
                     <CloseIcon />

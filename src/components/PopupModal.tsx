@@ -29,7 +29,7 @@ export default function PopupModal({ title, onClose, children }: PopupModalProps
       {/* Centred card */}
       <div className="xl:pl-40 w-full h-full max-w-[162.5rem] px-2 mx-auto relative z-20 pointer-events-none">
         <div className="w-full h-full static flex flex-col justify-center items-center transition-all duration-500 ease-in-out">
-          <div className="w-full max-h-[80vh] md:max-h-[70%] text-text_color overflow-hidden cursor-default md:max-w-[28.125rem] mx-auto bg-main_background rounded-lg text-left shadow-xl p-4 md:px-6 md:py-4 pointer-events-auto flex flex-col">
+          <div className="w-full max-h-[80vh] md:max-h-[70%] text-text_color overflow-hidden cursor-default md:max-w-[28.125rem] mx-auto bg-field_color rounded-lg text-left shadow-xl p-4 md:px-6 md:py-4 pointer-events-auto flex flex-col">
             {/* Header */}
             <div className="flex justify-between items-center mb-4 border-b border-border_color pb-1">
               <h2 id={titleId} className="text-xl font-semibold">{title}</h2>

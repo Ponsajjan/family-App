@@ -143,7 +143,7 @@ export async function handleEditRelationshipCase(member: any, changeData: any) {
 
   // Generate HTML
   const htmlContent = `
-    <div class="space-y-2 bg-main_background text-text_color">
+    <div class="space-y-2 text-text_color">
       <div class="italic mb-4">---- ${escapeHtml(changeData.type || 'Edit Relationship')} ----</div>
       <div class="flex">
         <div class="font-medium md:font-semibold min-w-[6.25rem]">

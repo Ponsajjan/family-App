@@ -41,7 +41,7 @@ export default function AddEditPage() {
                     setShowPopup={setShowChoosePopup}
                 />
             )}
-            <div role="group" aria-label="Mode selection" className="relative flex mx-auto border-2 border-text_color rounded-2xl overflow-hidden w-fit select-none mb-2">
+            <div role="group" aria-label="Mode selection" className="relative flex mx-auto border-2 border-text_color rounded-2xl overflow-hidden w-fit select-none mb-2 bg-field_color">
                 <button
                     type="button"
                     onClick={() => handleModeChange('add')}

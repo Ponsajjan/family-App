@@ -72,10 +72,8 @@ const APPS: AppCard[] = [
 /** Ways data kept in the browser's local storage can disappear. */
 const LOSS_REASONS = [
   'Clearing your browsing history, cookies or site data, or running a phone “cleaner” app.',
-  'Using a private or incognito window: everything is deleted when the window closes.',
-  'Switching to another browser, phone or computer: each one keeps its own separate copy, and nothing moves across.',
-  'Uninstalling the installed app, or resetting or replacing your phone.',
-  'Running low on storage: the browser may delete site data to free up space.',
+  'Uninstalling the app.',
+  'Running low on device storage.',
   'On iPhone and iPad (Safari), data can be deleted automatically if you don’t open the site for 7 days. Adding it to your Home Screen avoids this.',
 ];
 
@@ -90,8 +88,7 @@ function StorageNotice() {
         <div className="flex flex-col gap-1">
           <h2 id="storage-notice" className="font-semibold">Your entries are saved only on this device</h2>
           <p className="opacity-80">
-            What you enter in these apps is kept in this browser on this device. It is not saved to your account or backed up,
-            so it won’t appear on your other devices and it can be lost. Philosophy Lab and Mind Charts don’t save anything.
+            What you enter in these apps is kept in this browser on this device. It may be lost.
           </p>
           <details className="group">
             <summary className="cursor-pointer w-fit underline underline-offset-2 opacity-90">How your entries can get lost</summary>

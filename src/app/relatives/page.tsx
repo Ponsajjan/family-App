@@ -348,7 +348,7 @@ export default function Relatives() {
                   </div>
               ))}
               <div className="min-h-10 px-4 py-2">
-                {loadingList && <p className="px-4 text-text_color">Loading...</p>}
+                {loadingList && <p className="px-4 pt-6 text-text_color">Loading relatives...</p>}
                 {(!loadingList && members.length === 0) && (
                   error ?
                     <p className="p-4 text-text_color w-full">{error.message}</p> :
