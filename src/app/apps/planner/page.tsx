@@ -99,8 +99,8 @@ export default function WorkPlannerPage() {
   return (
     <div className="w-full">
       <Topnav />
-      <Container ref={scroller} className="px-3 xl:px-6 py-6 text-text_color">
-        <div className="mx-auto w-full max-w-[48rem] flex flex-col gap-5">
+      <Container ref={scroller} className="text-text_color">
+        <div className="mx-auto w-full max-w-4xl p-4 flex flex-col gap-5">
           <BackLink href="/apps" label="Apps" className="-mb-3" />
           <header className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1">

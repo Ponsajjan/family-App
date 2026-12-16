@@ -77,15 +77,15 @@ const APPS: AppCard[] = [
 
 /** Ways data kept in the browser's local storage can disappear. */
 const LOSS_REASONS = [
-  'Clearing your browsing history, cookies or site data, or running a phone “cleaner” app.',
   'Uninstalling the app.',
-  'Running low on device storage.',
-  'On iPhone and iPad (Safari), data can be deleted automatically if you don’t open the site for 7 days. Adding it to your Home Screen avoids this.',
+  'Clearing your browsing history, cookies or site data.',
+  'Creating too many entries in an app may sometimes automatically delete old entries.',
+  'On iPhone and iPad (Safari), data can be deleted automatically if you don’t open the site for 7 days. Adding it to your Home Screen avoids this.'
 ];
 
 function StorageNotice() {
   return (
-    <section aria-labelledby="storage-notice" className="mx-auto w-full max-w-[48rem] mb-4 p-3 border border-border_color rounded-lg bg-field_color text-sm">
+    <section aria-labelledby="storage-notice" className="w-full mb-4 p-3 border border-border_color rounded-lg bg-field_color text-sm">
       <div className="flex gap-2.5">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.25rem" height="1.25rem" fill="none" aria-hidden="true" className="shrink-0 mt-0.5">
           <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(var(--text_color))" strokeWidth="1.6" />
@@ -94,7 +94,7 @@ function StorageNotice() {
         <div className="flex flex-col gap-1">
           <h2 id="storage-notice" className="font-semibold">Your entries are saved only on this device</h2>
           <p className="opacity-80">
-            What you enter in these apps is kept in this browser on this device. It may be lost.
+            What you enter in these apps is kept in this browser on this device. It may get lost.
           </p>
           <details className="group">
             <summary className="cursor-pointer w-fit underline underline-offset-2 opacity-90">How your entries can get lost</summary>
@@ -114,27 +114,29 @@ export default function AppsPage() {
     <div className="w-full">
       <Topnav />
       <h1 className="sr-only">Apps</h1>
-      <Container className="px-3 xl:px-6 py-6 text-text_color">
-        <StorageNotice />
-        <ul className="mx-auto w-full max-w-[48rem] grid gap-4 grid-cols-1 sm:grid-cols-2">
-          {APPS.map(app => (
-            <li key={app.href}>
-              <Link
-                href={app.href}
-                prefetch={true}
-                className="group h-full flex flex-col items-center text-center gap-3 p-5 border border-border_color rounded-lg bg-field_color md:hover:bg-field_hover focus-visible:border-border_active transition-colors"
-              >
-                <span className="flex flex-col items-center gap-2">
-                  <span className="flex items-center justify-center h-12 w-12 rounded-md bg-main_background border border-border_color" aria-hidden="true">
-                    {app.icon}
+      <Container className="text-text_color">
+        <div className="max-w-4xl mx-auto p-4 md:pt-10">
+          <StorageNotice />
+          <ul className="w-full grid gap-4 grid-cols-1 sm:grid-cols-2">
+            {APPS.map(app => (
+              <li key={app.href}>
+                <Link
+                  href={app.href}
+                  prefetch={true}
+                  className="group h-full flex flex-col items-center text-center gap-3 p-5 border border-border_color rounded-lg bg-field_color md:hover:bg-field_hover focus-visible:border-border_active transition-colors"
+                >
+                  <span className="flex flex-col items-center gap-2">
+                    <span className="flex items-center justify-center h-12 w-12 rounded-md bg-main_background border border-border_color" aria-hidden="true">
+                      {app.icon}
+                    </span>
+                    <span className="text-lg font-semibold">{app.name}</span>
                   </span>
-                  <span className="text-lg font-semibold">{app.name}</span>
-                </span>
-                <span className="text-sm opacity-70">{app.description}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span className="text-sm opacity-70">{app.description}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Container>
     </div>
   );

@@ -94,8 +94,8 @@ function GroupList({ loaded, groups, onOpen, onCreate }: {
       <Topnav>
         <HelpButton className="ml-auto" />
       </Topnav>
-      <Container className="px-3 xl:px-6 py-6 text-text_color">
-        <div className="mx-auto w-full max-w-[40rem] flex flex-col gap-5">
+      <Container className="text-text_color">
+        <div className="mx-auto w-full max-w-4xl p-4 flex flex-col gap-5">
           <BackLink href="/apps" label="Apps" className="-mb-3" />
           <h1 className="sr-only">Split Bills</h1>
           <p className="text-sm opacity-70">
@@ -206,8 +206,8 @@ function GroupView({ group, onBack, onChange, onDelete }: {
         <HelpButton className="ml-auto" />
       </Topnav>
 
-      <Container className="px-3 xl:px-6 py-6 text-text_color">
-        <div className="mx-auto w-full max-w-[40rem] flex flex-col gap-5">
+      <Container className="text-text_color">
+        <div className="mx-auto w-full max-w-4xl p-4 md:pt-10 flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <BackLink onClick={onBack} label="All groups" />
             <h1 className="text-2xl font-semibold break-words">{group.name}</h1>

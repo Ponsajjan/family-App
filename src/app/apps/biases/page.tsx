@@ -141,8 +141,8 @@ export default function BiasLabPage() {
   return (
     <div className="w-full">
       <Topnav />
-      <Container ref={scroller} className="px-3 xl:px-6 py-6 text-text_color">
-        <div className="mx-auto w-full max-w-[44rem] flex flex-col gap-5">{body}</div>
+      <Container ref={scroller} className="text-text_color">
+        <div className="mx-auto w-full max-w-4xl p-4 flex flex-col gap-5">{body}</div>
       </Container>
     </div>
   );

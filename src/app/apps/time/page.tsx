@@ -58,8 +58,8 @@ export default function TimeBudgetPage() {
   return (
     <div className="w-full">
       <Topnav />
-      <Container className="px-3 xl:px-6 py-6 text-text_color">
-        <div className="mx-auto w-full max-w-[44rem] flex flex-col gap-5">
+      <Container className="text-text_color">
+        <div className="mx-auto w-full max-w-4xl p-4 flex flex-col gap-5">
           <BackLink href="/apps" label="Apps" className="-mb-3" />
           <header className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold">Time Budget</h1>

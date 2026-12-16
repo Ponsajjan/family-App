@@ -71,37 +71,65 @@ function breakdownRows(r: BusinessResult): BreakdownRow[] {
     return `(${formatRs(total)} − ${formatRs(r.initial)}) ÷ ${formatRs(r.initial)} × 100 = ${formatPct(r.roi[n])}`;
   };
   return [
-    { label: 'Effective variable cost / unit', value: rs(r.variable), formula: 'Variable cost + delivery/packaging + commission % × price', help: 'mEffectiveVariable',
-      live: `${rs(r.baseVariable)} + ${rs(extras)} extra per-sale costs = ${rs(r.variable)}` },
-    { label: 'Monthly costs (fixed + marketing)', value: formatRs(r.totalMonthlyCost), formula: `${formatRs(r.fixed)} + ${formatRs(r.marketing)}`, help: 'mMonthlyCosts',
-      live: `${formatRs(r.fixed)} + ${formatRs(r.marketing)} = ${formatRs(r.totalMonthlyCost)}` },
-    { label: 'Contribution margin / unit', value: `${rs(r.contributionMargin)} (${formatPct(r.marginPct)})`, formula: 'Price − Variable cost; Margin % = CM ÷ Price', help: 'mContributionMargin',
-      live: `${rs(r.price)} − ${rs(r.variable)} = ${rs(r.contributionMargin)}; ${rs(r.contributionMargin)} ÷ ${rs(r.price)} = ${formatPct(r.marginPct)}` },
-    { label: 'Break-even units / month', value: be ? formatNum(Math.ceil(r.breakEvenUnits)) : 'Never (margin ≤ 0)', formula: 'Monthly costs ÷ Contribution margin', help: 'mBreakEvenUnits',
-      live: be ? `${formatRs(r.totalMonthlyCost)} ÷ ${rs(r.contributionMargin)} = ${formatNum(r.breakEvenUnits, true)} → ${formatNum(Math.ceil(r.breakEvenUnits))} units (you expect ${formatNum(r.sales)})` : 'Contribution margin is 0 or negative, so no sales volume can break even.' },
-    { label: 'Break-even revenue / month', value: be ? formatRs(r.breakEvenRevenue) : '—', formula: 'Break-even units × Price', help: 'mBreakEvenRevenue',
-      live: be ? `${formatNum(r.breakEvenUnits, true)} × ${rs(r.price)} = ${formatRs(r.breakEvenRevenue)}` : undefined },
-    { label: 'Monthly revenue', value: formatRs(r.monthlyRevenue), formula: 'Sales × Price', help: 'mMonthlyRevenue',
-      live: `${formatNum(r.sales)} × ${rs(r.price)} = ${formatRs(r.monthlyRevenue)}` },
-    { label: 'Monthly profit (before tax)', value: formatRs(r.monthlyProfit), formula: '(Sales × CM) − Monthly costs', help: 'mProfitBeforeTax',
-      live: `(${formatNum(r.sales)} × ${rs(r.contributionMargin)}) − ${formatRs(r.totalMonthlyCost)} = ${formatRs(r.monthlyProfit)}` },
-    { label: 'Monthly profit (after tax)', value: formatRs(r.monthlyProfitAfterTax), formula: `Profit × (1 − ${r.taxRate}%) when profit > 0`, help: 'mProfitAfterTax',
-      live: r.monthlyProfit > 0 ? `${formatRs(r.monthlyProfit)} × (1 − ${r.taxRate}%) = ${formatRs(r.monthlyProfitAfterTax)}` : `${formatRs(r.monthlyProfit)} (no tax on a loss)` },
-    { label: 'Payback period', value: formatMonths(r.paybackMonths), formula: 'Initial investment ÷ Monthly profit (after tax)', help: 'mPayback',
-      live: r.monthlyProfitAfterTax > 0 ? `${formatRs(r.initial)} ÷ ${formatRs(r.monthlyProfitAfterTax)} ≈ ${formatMonths(r.paybackMonths)}${r.growthRate ? ` (with ${r.growthRate}%/yr growth)` : ''}` : 'Monthly profit is zero or negative, so the investment is never repaid.' },
+    {
+      label: 'Effective variable cost / unit', value: rs(r.variable), formula: 'Variable cost + delivery/packaging + commission % × price', help: 'mEffectiveVariable',
+      live: `${rs(r.baseVariable)} + ${rs(extras)} extra per-sale costs = ${rs(r.variable)}`
+    },
+    {
+      label: 'Monthly costs (fixed + marketing)', value: formatRs(r.totalMonthlyCost), formula: `${formatRs(r.fixed)} + ${formatRs(r.marketing)}`, help: 'mMonthlyCosts',
+      live: `${formatRs(r.fixed)} + ${formatRs(r.marketing)} = ${formatRs(r.totalMonthlyCost)}`
+    },
+    {
+      label: 'Contribution margin / unit', value: `${rs(r.contributionMargin)} (${formatPct(r.marginPct)})`, formula: 'Price − Variable cost; Margin % = CM ÷ Price', help: 'mContributionMargin',
+      live: `${rs(r.price)} − ${rs(r.variable)} = ${rs(r.contributionMargin)}; ${rs(r.contributionMargin)} ÷ ${rs(r.price)} = ${formatPct(r.marginPct)}`
+    },
+    {
+      label: 'Break-even units / month', value: be ? formatNum(Math.ceil(r.breakEvenUnits)) : 'Never (margin ≤ 0)', formula: 'Monthly costs ÷ Contribution margin', help: 'mBreakEvenUnits',
+      live: be ? `${formatRs(r.totalMonthlyCost)} ÷ ${rs(r.contributionMargin)} = ${formatNum(r.breakEvenUnits, true)} → ${formatNum(Math.ceil(r.breakEvenUnits))} units (you expect ${formatNum(r.sales)})` : 'Contribution margin is 0 or negative, so no sales volume can break even.'
+    },
+    {
+      label: 'Break-even revenue / month', value: be ? formatRs(r.breakEvenRevenue) : '—', formula: 'Break-even units × Price', help: 'mBreakEvenRevenue',
+      live: be ? `${formatNum(r.breakEvenUnits, true)} × ${rs(r.price)} = ${formatRs(r.breakEvenRevenue)}` : undefined
+    },
+    {
+      label: 'Monthly revenue', value: formatRs(r.monthlyRevenue), formula: 'Sales × Price', help: 'mMonthlyRevenue',
+      live: `${formatNum(r.sales)} × ${rs(r.price)} = ${formatRs(r.monthlyRevenue)}`
+    },
+    {
+      label: 'Monthly profit (before tax)', value: formatRs(r.monthlyProfit), formula: '(Sales × CM) − Monthly costs', help: 'mProfitBeforeTax',
+      live: `(${formatNum(r.sales)} × ${rs(r.contributionMargin)}) − ${formatRs(r.totalMonthlyCost)} = ${formatRs(r.monthlyProfit)}`
+    },
+    {
+      label: 'Monthly profit (after tax)', value: formatRs(r.monthlyProfitAfterTax), formula: `Profit × (1 − ${r.taxRate}%) when profit > 0`, help: 'mProfitAfterTax',
+      live: r.monthlyProfit > 0 ? `${formatRs(r.monthlyProfit)} × (1 − ${r.taxRate}%) = ${formatRs(r.monthlyProfitAfterTax)}` : `${formatRs(r.monthlyProfit)} (no tax on a loss)`
+    },
+    {
+      label: 'Payback period', value: formatMonths(r.paybackMonths), formula: 'Initial investment ÷ Monthly profit (after tax)', help: 'mPayback',
+      live: r.monthlyProfitAfterTax > 0 ? `${formatRs(r.initial)} ÷ ${formatRs(r.monthlyProfitAfterTax)} ≈ ${formatMonths(r.paybackMonths)}${r.growthRate ? ` (with ${r.growthRate}%/yr growth)` : ''}` : 'Monthly profit is zero or negative, so the investment is never repaid.'
+    },
     { label: 'ROI 12 months', value: formatPct(r.roi[12]), formula: '(Total profit in 12 months − Initial) ÷ Initial × 100', help: 'mRoi', live: roiLive(12) },
     { label: 'ROI 24 months', value: formatPct(r.roi[24]), formula: '(Total profit in 24 months − Initial) ÷ Initial × 100', help: 'mRoi', live: roiLive(24) },
     { label: 'ROI 36 months', value: formatPct(r.roi[36]), formula: '(Total profit in 36 months − Initial) ÷ Initial × 100', help: 'mRoi', live: roiLive(36) },
-    { label: `NPV (${r.horizon} months)`, value: formatRs(r.npv), formula: `−Initial + Σ profitₘ ÷ (1 + r)ᵐ, r = monthly equivalent of ${r.discountRate}%/yr`, help: 'mNpv',
-      live: `−${formatRs(r.initial)} + ${formatRs(r.npv + r.initial)} (today's value of ${r.horizon} months of profit at ${r.discountRate}%/yr) = ${formatRs(r.npv)}` },
-    { label: 'IRR (monthly / annual)', value: r.irrMonthly === null ? 'Not reached' : `${formatPct(r.irrMonthly * 100, 2)} / ${formatPct(r.irrAnnual)}`, formula: 'Rate where NPV = 0; Annual = (1 + monthly)¹² − 1', help: 'mIrr',
-      live: r.irrMonthly === null ? `Profits over ${r.horizon} months never repay ${formatRs(r.initial)}, so there is no rate that makes NPV = 0.` : `(1 + ${formatPct(r.irrMonthly * 100, 2)})¹² − 1 = ${formatPct(r.irrAnnual)} vs loan rate ${r.loanRate}%` },
-    { label: 'CAC', value: r.cac === null ? 'Not available (no marketing spend)' : rs(r.cac), formula: 'Marketing spend ÷ New customers', help: 'mCac',
-      live: r.cac === null ? undefined : `${formatRs(r.marketing)} ÷ ${formatNum(r.newCustomers)} = ${rs(r.cac)}` },
-    { label: 'LTV', value: rs(r.ltv), formula: 'Contribution margin × Repeat purchases', help: 'mLtv',
-      live: `${rs(r.contributionMargin)} × ${formatNum(r.repeatPurchases, true)} = ${rs(r.ltv)}` },
-    { label: 'LTV : CAC', value: r.ltvCac === null ? '—' : `${r.ltvCac.toFixed(2)} (${r.ltvCacVerdict})`, formula: 'LTV ÷ CAC; < 3 Weak, 3–5 Good, > 5 Excellent', help: 'mLtvCac',
-      live: r.ltvCac === null || r.cac === null ? undefined : `${rs(r.ltv)} ÷ ${rs(r.cac)} = ${r.ltvCac.toFixed(2)} → ${r.ltvCacVerdict}` },
+    {
+      label: `NPV (${r.horizon} months)`, value: formatRs(r.npv), formula: `−Initial + Σ profitₘ ÷ (1 + r)ᵐ, r = monthly equivalent of ${r.discountRate}%/yr`, help: 'mNpv',
+      live: `−${formatRs(r.initial)} + ${formatRs(r.npv + r.initial)} (today's value of ${r.horizon} months of profit at ${r.discountRate}%/yr) = ${formatRs(r.npv)}`
+    },
+    {
+      label: 'IRR (monthly / annual)', value: r.irrMonthly === null ? 'Not reached' : `${formatPct(r.irrMonthly * 100, 2)} / ${formatPct(r.irrAnnual)}`, formula: 'Rate where NPV = 0; Annual = (1 + monthly)¹² − 1', help: 'mIrr',
+      live: r.irrMonthly === null ? `Profits over ${r.horizon} months never repay ${formatRs(r.initial)}, so there is no rate that makes NPV = 0.` : `(1 + ${formatPct(r.irrMonthly * 100, 2)})¹² − 1 = ${formatPct(r.irrAnnual)} vs loan rate ${r.loanRate}%`
+    },
+    {
+      label: 'CAC', value: r.cac === null ? 'Not available (no marketing spend)' : rs(r.cac), formula: 'Marketing spend ÷ New customers', help: 'mCac',
+      live: r.cac === null ? undefined : `${formatRs(r.marketing)} ÷ ${formatNum(r.newCustomers)} = ${rs(r.cac)}`
+    },
+    {
+      label: 'LTV', value: rs(r.ltv), formula: 'Contribution margin × Repeat purchases', help: 'mLtv',
+      live: `${rs(r.contributionMargin)} × ${formatNum(r.repeatPurchases, true)} = ${rs(r.ltv)}`
+    },
+    {
+      label: 'LTV : CAC', value: r.ltvCac === null ? '—' : `${r.ltvCac.toFixed(2)} (${r.ltvCacVerdict})`, formula: 'LTV ÷ CAC; < 3 Weak, 3–5 Good, > 5 Excellent', help: 'mLtvCac',
+      live: r.ltvCac === null || r.cac === null ? undefined : `${rs(r.ltv)} ÷ ${rs(r.cac)} = ${r.ltvCac.toFixed(2)} → ${r.ltvCacVerdict}`
+    },
   ];
 }
 
@@ -152,8 +180,8 @@ export default function BusinessPage() {
         <button type="button" onClick={() => setInputs(EMPTY_INPUTS)} className="ml-auto px-2 py-1 text-sm border border-border_color rounded-md bg-main_background md:hover:bg-field_hover">Reset</button>
       </Topnav>
 
-      <Container className="scroll-stable px-3 xl:px-6 pb-10 text-text_color">
-        <div className="max-w-6xl mx-auto pt-4">
+      <Container className="scroll-stable text-text_color">
+        <div className="max-w-4xl mx-auto w-full p-4 pb-10">
           <BackLink href="/apps" label="Apps" className="mb-2" />
           <h1 className="sr-only">Business Analyzer</h1>
           <p className="text-sm opacity-75 mb-4">
