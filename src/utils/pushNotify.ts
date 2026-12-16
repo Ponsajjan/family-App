@@ -129,9 +129,11 @@ export async function sendTodayEventNotifications(): Promise<{ authsNotified: nu
 }
 
 // --- In-process daily scheduler ---------------------------------------
-// This app runs as a standalone, long-lived Node server (next.config.mjs
-// `output: "standalone"`), so it can schedule its own daily job instead of
-// requiring an external cron to be wired up. Time defaults to 8:00 AM IST,
+// Only works when the app runs as a standalone, long-lived Node server
+// (next.config.mjs `output: "standalone"`, self-hosted). On serverless hosts
+// such as Vercel the process is frozen between requests, so this timer never
+// fires: there, vercel.json's cron calls GET /api/cron/notifications daily
+// instead, and DISABLE_NOTIFICATION_SCHEDULER should be "true". Time defaults to 8:00 AM IST,
 // overridable via NOTIFICATION_HOUR / NOTIFICATION_MINUTE. The GET
 // /api/cron/notifications route remains available for deployments (e.g.
 // multi-instance/serverless) where an external scheduler is preferred.
