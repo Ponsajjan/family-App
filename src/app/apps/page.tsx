@@ -77,10 +77,8 @@ const APPS: AppCard[] = [
 
 /** Ways data kept in the browser's local storage can disappear. */
 const LOSS_REASONS = [
-  'Uninstalling the app.',
-  'Clearing your browsing history, cookies or site data.',
+  'Logging out of the app or clearing your browsing history, cookies or site data.',
   'Creating too many entries in an app may sometimes automatically delete old entries.',
-  'On iPhone and iPad (Safari), data can be deleted automatically if you don’t open the site for 7 days. Adding it to your Home Screen avoids this.'
 ];
 
 function StorageNotice() {
