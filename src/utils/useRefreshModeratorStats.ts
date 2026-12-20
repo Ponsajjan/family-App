@@ -17,7 +17,7 @@ let latestRequestId = 0;
  *  - Redux `updateAccountIssues` (side nav notification dot + account switch popup)
  *
  * Call after any action that changes pending stats (verify/unverify/delete member,
- * approve/reject change).
+ * approve/reject change, accept/reject announcement).
  */
 export function useRefreshModeratorStats() {
     const { mutate } = useSWRConfig();
@@ -34,7 +34,7 @@ export function useRefreshModeratorStats() {
             if (requestId !== latestRequestId) return;
             if (data) {
                 dispatch(updateAccountIssues({
-                    hasChanges: (data.unverifiedMembers + data.pendingRequests) > 0,
+                    hasChanges: (data.unverifiedMembers + data.pendingRequests + (data.pendingAnnouncements ?? 0)) > 0,
                     anyOtherAccountHasIssues: data.anyOtherAccountHasIssues,
                 }));
             }

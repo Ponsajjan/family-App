@@ -70,7 +70,7 @@ export default function ModeratorDashboard() {
                 }
             }
 
-            const hasChanges = (data.unverifiedMembers + data.pendingRequests) > 0;
+            const hasChanges = (data.unverifiedMembers + data.pendingRequests + (data.pendingAnnouncements ?? 0)) > 0;
             dispatch(updateAccountIssues({
                 hasChanges,
                 anyOtherAccountHasIssues: data.anyOtherAccountHasIssues
@@ -244,6 +244,12 @@ export default function ModeratorDashboard() {
                     linkto={`moderator/verify_changes`}
                     className="w-full mb-4"
                     buttonText={`Verify Changes (${statsFetching ? '..' : data?.pendingRequests ?? '..'})`}
+                    disabled={disabledButtons || switchingAccount}
+                />
+                <LinkButtonOutline
+                    linkto={`moderator/announcements`}
+                    className="w-full mb-4"
+                    buttonText={`Announcement (${statsFetching ? '..' : data?.pendingAnnouncements ?? '..'})`}
                     disabled={disabledButtons || switchingAccount}
                 />
                 <ButtonOutline

@@ -1,6 +1,6 @@
 "use client";
 
-import { AppsIcon, BurgerMenuIcon, CalendarIcon, CloseIcon, FamilyProfessionals, Moderator, RelationshipFinderIcon, RelativesIcon, Terms, TimelineIcon, TreeIcon } from "@/utils/Icons";
+import { Announcement, AppsIcon, BurgerMenuIcon, CalendarIcon, CloseIcon, FamilyProfessionals, Moderator, RelationshipFinderIcon, RelativesIcon, Terms, TimelineIcon, TreeIcon } from "@/utils/Icons";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
@@ -44,11 +44,11 @@ export default function Sidenav() {
                     <div>
                         <NavLink linkName="Calendar" link="" onClick={closeNav} />
                         <NavLink linkName="Relatives" link="relatives" onClick={closeNav} />
-                        {/* <NavLink linkName="Board" link="announcements" onClick={closeNav} /> */}
                         <NavLink linkName="Relations" link="tree" onClick={closeNav} />
                         <NavLink linkName="Kinship" link="relationship" onClick={closeNav} />
                         <NavLink linkName="Timeline" link="timeline" onClick={closeNav} />
                         <NavLink linkName="Add/Edit" link="add_edit" onClick={closeNav} />
+                        <NavLink linkName="Announce" link="announce" onClick={closeNav} />
                         <NavLink linkName="Apps" link="apps" onClick={closeNav} />
                         <NavLink linkName="Moderator" link="moderator" onClick={closeNav} showDot={anyAccountHasIssues || statsFetching} dotPulsing={statsFetching} />
                         <span className="border-t border-border_color pt-2 mt-6 block mx-4" aria-hidden="true"></span>
@@ -80,7 +80,7 @@ export function NavLink({ link, linkName, onClick, showDot, dotPulsing }: { link
                 {linkName === 'Timeline' && <TimelineIcon />}
                 {linkName === 'Kinship' && <RelationshipFinderIcon />}
                 {linkName === 'Add/Edit' && <FamilyProfessionals />}
-                {/* {linkName === 'Board' && <BoardIcon />} */}
+                {linkName === 'Announce' && <Announcement />}
                 {linkName === 'Apps' && <AppsIcon />}
                 {linkName === 'Moderator' && <Moderator />}
                 {linkName === 'Terms' && <Terms />}

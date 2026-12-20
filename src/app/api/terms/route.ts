@@ -154,11 +154,12 @@ export async function GET(request: NextRequest) {
 
     // Check for issues for each account in authRecords
     const accountsWithIssues = await Promise.all(authRecords.map(async (record) => {
-      const [unverifiedCount, pendingRequestCount] = await Promise.all([
+      const [unverifiedCount, pendingRequestCount, pendingAnnouncementCount] = await Promise.all([
         prisma.member.count({ where: { authId: record.id, verified: false } }),
-        prisma.requestDetails.count({ where: { authId: record.id } })
+        prisma.requestDetails.count({ where: { authId: record.id } }),
+        prisma.announcement.count({ where: { authId: record.id, status: "pending" } })
       ]);
-      return { id: record.id, hasChanges: (unverifiedCount + pendingRequestCount) > 0 };
+      return { id: record.id, hasChanges: (unverifiedCount + pendingRequestCount + pendingAnnouncementCount) > 0 };
     }));
 
     const issuesMap = new Map(accountsWithIssues.map(i => [i.id, i.hasChanges]));

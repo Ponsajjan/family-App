@@ -469,3 +469,16 @@ td {
     animation: none;
   }
 }
+/* DatePicker / TimePicker (src/components/DateTimePicker.tsx): the browser's
+   own picker button is hidden and stretched over the whole field, so the
+   field's drawn icon shows and a tap anywhere opens the native picker. */
+.picker-field::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}

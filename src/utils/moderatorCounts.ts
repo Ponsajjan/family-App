@@ -9,7 +9,7 @@ export async function getModeratorData(authId: number, userType: string, selecte
     let anyOtherAccountHasIssues = false;
 
     if (otherAuthIds.length > 0) {
-        const [otherUnverifiedCount, otherPendingRequestCount] = await Promise.all([
+        const [otherUnverifiedCount, otherPendingRequestCount, otherPendingAnnouncementCount] = await Promise.all([
             prisma.member.count({
                 where: {
                     authId: { in: otherAuthIds },
@@ -21,11 +21,17 @@ export async function getModeratorData(authId: number, userType: string, selecte
                     authId: { in: otherAuthIds },
                 },
             }),
+            prisma.announcement.count({
+                where: {
+                    authId: { in: otherAuthIds },
+                    status: "pending",
+                },
+            }),
         ]);
-        anyOtherAccountHasIssues = (otherUnverifiedCount + otherPendingRequestCount) > 0;
+        anyOtherAccountHasIssues = (otherUnverifiedCount + otherPendingRequestCount + otherPendingAnnouncementCount) > 0;
     }
 
-    const [unverifiedCount, pendingRequestCount, familyTree] = await Promise.all([
+    const [unverifiedCount, pendingRequestCount, pendingAnnouncementCount, familyTree] = await Promise.all([
         prisma.member.count({
             where: {
                 authId: authId,
@@ -35,6 +41,12 @@ export async function getModeratorData(authId: number, userType: string, selecte
         prisma.requestDetails.count({
             where: {
                 authId: authId,
+            },
+        }),
+        prisma.announcement.count({
+            where: {
+                authId: authId,
+                status: "pending",
             },
         }),
         prisma.familyTree.findUnique({
@@ -65,6 +77,7 @@ export async function getModeratorData(authId: number, userType: string, selecte
     return {
         unverifiedMembers: unverifiedCount,
         pendingRequests: pendingRequestCount,
+        pendingAnnouncements: pendingAnnouncementCount,
         chartStatus: chartStatus,
         anyOtherAccountHasIssues: anyOtherAccountHasIssues,
         lastBuildStartedAt: familyTree?.lastBuildStartedAt || null,

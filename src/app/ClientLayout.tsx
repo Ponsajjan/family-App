@@ -9,6 +9,7 @@ import { ReduxProvider } from "@/store/ReduxProvider";
 import { AppInitializer } from "@/store/AppInitializer";
 import { AppSWRConfig } from "@/store/AppSWRConfig";
 import AdminSidenav from "@/components/AdminSidenav";
+import AnnouncementPopup from "@/components/AnnouncementPopup";
 
 export default function ClientLayout({
   children,
@@ -34,7 +35,7 @@ export default function ClientLayout({
     '/apps/money',
     '/apps/atlas',
     '/apps/perspective',
-    // '/announcements',
+    '/announce',
     '/add_edit',
     '/add_edit/add_member',
     '/add_edit/add_relationship',
@@ -44,6 +45,7 @@ export default function ClientLayout({
     '/moderator/login',
     '/moderator/verify_members',
     '/moderator/verify_changes',
+    '/moderator/announcements',
     '/terms/add_login',
   ];
 
@@ -81,6 +83,7 @@ export default function ClientLayout({
                     <NetworkStatusToast />
                     {children}
                     <div id='portal'></div>
+                    {hasSideNav && <AnnouncementPopup />}
                   </ToastProvider>
                 </main>
               </div>

@@ -147,8 +147,25 @@ model Announcement {
   content   String
   type      String   @default("general")
   postedBy  String
+
+  venue        String?
+  mapLink      String?
+  // Calendar dates as "YYYY-MM-DD" (India time, like the rest of the app).
+  // Plain strings sort and compare correctly, with no time-zone shifts.
+  startDate    String
+  endDate      String
+  startTime    String? // "HH:MM", optional
+  endTime      String? // "HH:MM", optional
+  contactName  String?
+  contactPhone String?
+  // "pending" until a moderator accepts it; rejected ones are deleted.
+  status       String    @default("pending")
+  approvedAt   DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([authId, status, endDate])
 }
 
 model FamilyTree {

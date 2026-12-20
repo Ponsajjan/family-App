@@ -110,7 +110,7 @@ function GroupList({ loaded, groups, onOpen, onCreate }: {
                 id="new-group"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="e.g. Goa trip, Monthly groceries"
+                placeholder="e.g. Rameshwaram trip, Monthly groceries"
                 maxLength={60}
                 className={field}
               />
