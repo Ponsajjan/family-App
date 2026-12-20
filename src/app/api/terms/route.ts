@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/db";
+import { todayIST } from "@/utils/announcementUtils";
 import { verifyToken, getSignedAuthIds } from "@/utils/auth";
 import { serialize } from 'cookie';
 import { AUTH_ID_COOKIE_MAX_AGE, SELECTED_AUTH_ID_COOKIE_MAX_AGE } from '@/utils/cookieConfig';
@@ -157,7 +158,7 @@ export async function GET(request: NextRequest) {
       const [unverifiedCount, pendingRequestCount, pendingAnnouncementCount] = await Promise.all([
         prisma.member.count({ where: { authId: record.id, verified: false } }),
         prisma.requestDetails.count({ where: { authId: record.id } }),
-        prisma.announcement.count({ where: { authId: record.id, status: "pending" } })
+        prisma.announcement.count({ where: { authId: record.id, status: "pending", endDate: { gte: todayIST() } } })
       ]);
       return { id: record.id, hasChanges: (unverifiedCount + pendingRequestCount + pendingAnnouncementCount) > 0 };
     }));

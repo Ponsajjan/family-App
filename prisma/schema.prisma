@@ -92,6 +92,8 @@ model Member {
   partner   Member?  @relation("PartnerRelation", fields: [partnerId], references: [id])
   partnerOf Member[] @relation("PartnerRelation") // Opposite relation for partner
 
+  announcementsPosted Announcement[] @relation("AnnouncementPoster")
+
   fatherOf Member[] @relation("FatherOfChildren")
   motherOf Member[] @relation("MotherOfChildren")
   auth     Auth     @relation("AuthToMember", fields: [authId], references: [id], onDelete: Cascade)
@@ -145,8 +147,11 @@ model Announcement {
   auth      Auth     @relation(fields: [authId], references: [id], onDelete: Cascade)
   title     String
   content   String
-  type      String   @default("general")
-  postedBy  String
+  // The member who posted it, picked from the family's member list. postedBy
+  // keeps their name as it was, which still shows if the member is deleted.
+  postedBy       String
+  postedById     Int?
+  postedByMember Member? @relation("AnnouncementPoster", fields: [postedById], references: [id], onDelete: SetNull)
 
   venue        String?
   mapLink      String?
@@ -161,6 +166,10 @@ model Announcement {
   // "pending" until a moderator accepts it; rejected ones are deleted.
   status       String    @default("pending")
   approvedAt   DateTime?
+  // SHA-256 of the secret edit key returned to the device that posted it.
+  // Logins are per family, not per person, so "your own announcement" means
+  // one posted from this device (which keeps the key).
+  editKeyHash  String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

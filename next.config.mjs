@@ -41,6 +41,20 @@ const withPWA = withPWAInit({
         },
       },
       {
+        // Announcements: wait for the network (no timeout), so a slow
+        // connection can't make the daily popup read a stale cached list that
+        // predates a newly accepted announcement. Falls back to the last
+        // cached list only when the request fails outright (offline).
+        urlPattern: ({ url }) => url.pathname === "/api/announcements",
+        handler: "NetworkFirst",
+        options: {
+          cacheName: "announcements",
+          expiration: {
+            maxEntries: 1,
+          },
+        },
+      },
+      {
         urlPattern: ({ url }) => url.pathname.startsWith("/api/"),
         handler: "NetworkFirst",
         options: {

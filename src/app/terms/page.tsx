@@ -3,6 +3,8 @@
 import { useSelector } from 'react-redux'
 import { RootState } from '@/store'
 import Link from 'next/link';
+import { WhatsAppIcon } from '@/utils/Icons';
+import { whatsAppLink } from '@/utils/whatsApp';
 import NotificationToggle from '@/components/NotificationToggle';
 import ContrastToggle from '@/components/ContrastToggle';
 
@@ -26,12 +28,24 @@ export default function Terms() {
             )}
             <ul>
               {group.moderators.map((member: any, index: number) => (
-                <li key={index} className='mb-1'>
-                  <Link href={`tel:${member.moderatorContact}`} className='flex items-end justify-between'>
+                <li key={index} className='mb-2 flex items-end gap-2'>
+                  <Link href={`tel:${member.moderatorContact}`} className='flex-1 min-w-0 flex items-end justify-between'>
                     <span>{member.moderatorName}</span>
                     <span className='border-b border-dashed border-border_color block w-full mx-2 mb-2' />
-                    <span>{member.moderatorContact}</span>
+                    <span className='whitespace-nowrap'>{member.moderatorContact}</span>
                   </Link>
+                  {whatsAppLink(member.moderatorContact) && (
+                    <a
+                      href={whatsAppLink(member.moderatorContact)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Message ${member.moderatorName} on WhatsApp`}
+                      title="Message on WhatsApp"
+                      className='shrink-0 p-1 rounded-md border border-border_color md:hover:bg-field_hover'
+                    >
+                      <WhatsAppIcon className="w-5 h-5" />
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,4 +1,5 @@
 import prisma from "@/db/db";
+import { todayIST } from "@/utils/announcementUtils";
 import { getAllAuthIds } from "@/utils/switchAccountHelpers";
 
 export async function getModeratorData(authId: number, userType: string, selectedAuthIdsCookie: string) {
@@ -24,7 +25,7 @@ export async function getModeratorData(authId: number, userType: string, selecte
             prisma.announcement.count({
                 where: {
                     authId: { in: otherAuthIds },
-                    status: "pending",
+                    status: "pending", endDate: { gte: todayIST() },
                 },
             }),
         ]);
@@ -46,7 +47,7 @@ export async function getModeratorData(authId: number, userType: string, selecte
         prisma.announcement.count({
             where: {
                 authId: authId,
-                status: "pending",
+                status: "pending", endDate: { gte: todayIST() },
             },
         }),
         prisma.familyTree.findUnique({

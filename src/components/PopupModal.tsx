@@ -4,11 +4,13 @@ import { CloseIcon } from '@/utils/Icons';
 
 interface PopupModalProps {
   title: string;
+  /** Shown in the header in place of the title text; `title` then names the dialog for screen readers. */
+  headerContent?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
 }
 
-export default function PopupModal({ title, onClose, children }: PopupModalProps) {
+export default function PopupModal({ title, headerContent, onClose, children }: PopupModalProps) {
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
   const titleId = useId();
 
@@ -19,7 +21,7 @@ export default function PopupModal({ title, onClose, children }: PopupModalProps
   if (!portalNode) return null;
 
   return ReactDom.createPortal(
-    <div className='fixed z-[110] inset-0 overflow-hidden' role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className='fixed z-[110] inset-0 overflow-hidden' role="dialog" aria-modal="true" {...(headerContent ? { 'aria-label': title } : { 'aria-labelledby': titleId })}>
       {/* Backdrop */}
       <div
         onClick={onClose}
@@ -32,7 +34,7 @@ export default function PopupModal({ title, onClose, children }: PopupModalProps
           <div className="w-full max-h-[80vh] md:max-h-[70%] text-text_color overflow-hidden cursor-default md:max-w-[28.125rem] mx-auto bg-field_color rounded-lg text-left shadow-xl p-4 md:px-6 md:py-4 pointer-events-auto flex flex-col">
             {/* Header */}
             <div className="flex justify-between items-center mb-4 border-b border-border_color pb-1">
-              <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
+              {headerContent ?? <h2 id={titleId} className="text-xl font-semibold">{title}</h2>}
               <button
                 onClick={onClose}
                 aria-label="Close dialog"

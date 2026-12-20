@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/db";
 import { verifyToken } from "@/utils/auth";
+import { posterName, posterNotFound } from "@/utils/announcementServer";
+import { announcementInputSchema, fieldErrors } from "@/utils/announcementUtils";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -25,7 +27,7 @@ async function authorize(request: NextRequest, ctx: Ctx) {
 
   const announcement = await prisma.announcement.findFirst({
     where: { id, authId: decoded.authId },
-    select: { id: true, status: true },
+    select: { id: true, authId: true, status: true },
   });
   if (!announcement) return { error: NextResponse.json({ error: "Announcement not found" }, { status: 404 }) };
 
@@ -52,7 +54,42 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
   }
 }
 
-/** Reject a pending announcement, or take down an accepted one. Either way it is deleted. */
+/** Edit an announcement's details. Its status (pending or accepted) is unchanged. */
+export async function PUT(request: NextRequest, ctx: Ctx) {
+  try {
+    const { error, announcement } = await authorize(request, ctx);
+    if (error) return error;
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+
+    const parsed = announcementInputSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Please fix the highlighted fields", fields: fieldErrors(parsed.error) },
+        { status: 400 }
+      );
+    }
+
+    const postedBy = await posterName(announcement.authId, parsed.data.postedById);
+    if (!postedBy) return NextResponse.json(posterNotFound(), { status: 400 });
+
+    await prisma.announcement.update({
+      where: { id: announcement.id },
+      data: { ...parsed.data, postedBy },
+    });
+    return NextResponse.json({ success: true, message: "Announcement updated" });
+  } catch (err) {
+    console.error("Error editing announcement:", err);
+    return NextResponse.json({ error: "Failed to update announcement" }, { status: 500 });
+  }
+}
+
+/** Reject a pending announcement, take down an accepted one, or delete an ended one. Either way it is deleted. */
 export async function DELETE(request: NextRequest, ctx: Ctx) {
   try {
     const { error, announcement } = await authorize(request, ctx);

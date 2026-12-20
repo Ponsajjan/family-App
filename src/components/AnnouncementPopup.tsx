@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import PopupModal from '@/components/PopupModal';
 import AnnouncementCard from '@/components/AnnouncementCard';
+import CalendarMemberDetail from '@/components/CalendarMemberDetail';
 import { Announcement, todayIST } from '@/utils/announcementUtils';
 
 // localStorage: announcement id -> the last day ("YYYY-MM-DD", India time) it was
@@ -36,6 +37,8 @@ export default function AnnouncementPopup() {
   const { currentAuthId } = useSelector((state: RootState) => state.terms);
   const [queue, setQueue] = useState<Announcement[]>([]);
   const [index, setIndex] = useState(0);
+  // The posting member being viewed in place of the announcement, if any.
+  const [memberId, setMemberId] = useState<number | null>(null);
 
   const check = useCallback(async () => {
     const access = getCookie('access');
@@ -78,50 +81,66 @@ export default function AnnouncementPopup() {
 
   if (!queue.length) return null;
 
-  const close = () => {
-    const shown = readShown();
-    const today = todayIST();
-    for (const a of queue) shown[String(a.id)] = today;
-    writeShown(shown);
-    setQueue([]);
-  };
+  const position = Math.min(index, queue.length - 1);
+  const current = queue[position];
 
-  const current = queue[Math.min(index, queue.length - 1)];
+  // "Got it" marks only the announcement on screen as seen for today, then the
+  // next one still to acknowledge takes its place (wrapping to the first if it
+  // was the last); the popup closes after the last one. The arrows still let
+  // people look through them in any order. Closing any other way (the X or a
+  // tap outside) only hides the popup: unacknowledged ones come back on the
+  // next refresh or app open.
+  const acknowledge = () => {
+    const shown = readShown();
+    shown[String(current.id)] = todayIST();
+    writeShown(shown);
+    const rest = queue.filter(a => a.id !== current.id);
+    setQueue(rest);
+    setIndex(position < rest.length ? position : 0);
+    setMemberId(null);
+  };
+  const hide = () => { setQueue([]); setMemberId(null); };
+  const go = (step: number) => { setIndex(i => i + step); setMemberId(null); };
+
   const many = queue.length > 1;
 
+  const arrow = 'px-3 py-1 text-sm rounded-md border border-border_color disabled:opacity-40';
+
+  // The header holds the arrows (or just "Announcement" when there is one);
+  // the announcement's own heading sits in the card, under the family name.
+  const header = many ? (
+    <div className="flex items-center gap-2">
+      <button type="button" className={arrow} onClick={() => go(-1)} disabled={position === 0} aria-label="Previous announcement">
+        ←
+      </button>
+      <span className="text-sm opacity-70 tabular-nums" aria-live="polite">{position + 1} of {queue.length}</span>
+      <button type="button" className={arrow} onClick={() => go(1)} disabled={position >= queue.length - 1} aria-label="Next announcement">
+        →
+      </button>
+    </div>
+  ) : (
+    <span className="text-sm font-medium opacity-70">Announcement</span>
+  );
+
   return (
-    <PopupModal title={current.title} onClose={close}>
-      <div className="flex flex-col gap-4 pb-1">
-        <AnnouncementCard announcement={current} showHeading={false} />
-        <div className="flex items-center gap-2 border-t border-border_color pt-3">
-          {many && (
-            <>
-              <button
-                type="button"
-                className="px-3 py-1.5 text-sm rounded-md border border-border_color disabled:opacity-40"
-                onClick={() => setIndex(i => i - 1)}
-                disabled={index === 0}
-                aria-label="Previous announcement"
-              >
-                ←
-              </button>
-              <span className="text-sm opacity-70 tabular-nums" aria-live="polite">{index + 1} of {queue.length}</span>
-              <button
-                type="button"
-                className="px-3 py-1.5 text-sm rounded-md border border-border_color disabled:opacity-40"
-                onClick={() => setIndex(i => i + 1)}
-                disabled={index >= queue.length - 1}
-                aria-label="Next announcement"
-              >
-                →
-              </button>
-            </>
-          )}
-          <button type="button" className="ml-auto px-4 py-1.5 text-sm rounded-md bg-accent_color text-accent_contrast font-medium" onClick={close}>
-            Got it
+    <PopupModal title={many ? `Announcements, ${position + 1} of ${queue.length}` : 'Announcement'} headerContent={header} onClose={hide}>
+      {memberId ? (
+        <div className="flex flex-col gap-2 pb-1">
+          <button type="button" className="w-fit px-3 py-1 text-sm rounded-md border border-border_color" onClick={() => setMemberId(null)}>
+            ← Back to announcement
           </button>
+          <CalendarMemberDetail memberId={memberId} />
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-col gap-4 pb-1">
+          <AnnouncementCard announcement={current} headingLevel={2} descriptionFirst onPosterClick={setMemberId} />
+          <div className="flex border-t border-border_color pt-3">
+            <button type="button" className="ml-auto px-4 py-1.5 text-sm rounded-md bg-accent_color text-accent_contrast font-medium" onClick={acknowledge}>
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </PopupModal>
   );
 }

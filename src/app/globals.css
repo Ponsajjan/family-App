@@ -472,6 +472,25 @@ td {
 /* DatePicker / TimePicker (src/components/DateTimePicker.tsx): the browser's
    own picker button is hidden and stretched over the whole field, so the
    field's drawn icon shows and a tap anywhere opens the native picker. */
+.picker-field {
+  /* Phones draw date/time inputs as a native dropdown (Chrome on Android adds
+     its own arrow; iOS Safari centres the text and collapses an empty field).
+     Turn that off so only the field's own icon shows. */
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 2.375rem;
+  text-align: left;
+}
+
+.picker-field::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.picker-field::-webkit-inner-spin-button,
+.picker-field::-webkit-clear-button {
+  display: none;
+}
+
 .picker-field::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;

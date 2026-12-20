@@ -2,27 +2,13 @@
 // the announcement API routes. Keep it free of server-only imports.
 import { z } from "zod";
 
-export const ANNOUNCEMENT_TYPES = [
-  { value: "gathering", label: "Family gathering" },
-  { value: "wedding", label: "Wedding / engagement" },
-  { value: "celebration", label: "Celebration" },
-  { value: "religious", label: "Religious event" },
-  { value: "condolence", label: "Condolence / remembrance" },
-  { value: "news", label: "Family news" },
-  { value: "general", label: "Other" },
-] as const;
-
-export type AnnouncementType = (typeof ANNOUNCEMENT_TYPES)[number]["value"];
-
-export const announcementTypeLabel = (value: string) =>
-  ANNOUNCEMENT_TYPES.find(t => t.value === value)?.label ?? "Announcement";
-
 export interface Announcement {
   id: number;
   title: string;
   content: string;
-  type: string;
   postedBy: string;
+  /** The posting member; null for older announcements, or if the member was deleted. */
+  postedById: number | null;
   venue: string | null;
   mapLink: string | null;
   startDate: string;
@@ -34,6 +20,8 @@ export interface Announcement {
   status: "pending" | "approved";
   createdAt: string;
   approvedAt: string | null;
+  /** Set by GET /api/announcements when the device is in more than one family. */
+  familyName?: string | null;
 }
 
 /** The furthest ahead an announcement may end, counted from today. */
@@ -70,7 +58,6 @@ const optionalText = (max: number) =>
 
 export const announcementInputSchema = z.object({
   title: z.string().trim().min(3, "Add a heading of at least 3 characters").max(100, "Keep the heading under 100 characters"),
-  type: z.enum(ANNOUNCEMENT_TYPES.map(t => t.value) as [AnnouncementType, ...AnnouncementType[]]),
   content: z.string().trim().min(5, "Add a description").max(2000, "Keep the description under 2000 characters"),
   venue: optionalText(200),
   mapLink: optionalText(500).refine(v => !v || /^https?:\/\/\S+$/i.test(v), "Use a full link starting with https://"),
@@ -78,7 +65,8 @@ export const announcementInputSchema = z.object({
   endDate: z.string().refine(isRealDate, "Pick an end date"),
   startTime: optionalText(5).refine(v => !v || TIME_RE.test(v), "Pick a valid time"),
   endTime: optionalText(5).refine(v => !v || TIME_RE.test(v), "Pick a valid time"),
-  postedBy: z.string().trim().min(2, "Add your name").max(60, "Keep your name under 60 characters"),
+  // The server looks the member up in the family and stores their name.
+  postedById: z.number({ required_error: "Choose who is posting", invalid_type_error: "Choose who is posting" }).int().positive("Choose who is posting"),
   contactName: optionalText(60),
   contactPhone: optionalText(20).refine(v => !v || /^[+()\-\s\d]{6,20}$/.test(v), "Use digits, spaces, + or -"),
 }).superRefine((v, ctx) => {
@@ -138,8 +126,8 @@ export const announcementSelect = {
   id: true,
   title: true,
   content: true,
-  type: true,
   postedBy: true,
+  postedById: true,
   venue: true,
   mapLink: true,
   startDate: true,
@@ -152,3 +140,37 @@ export const announcementSelect = {
   createdAt: true,
   approvedAt: true,
 } as const;
+
+// ---- Edit keys kept on this device (browser only) ----
+// id -> secret edit key, returned when this device posted the announcement.
+// Holding the key is what makes an announcement "yours" to edit.
+const MY_KEYS_STORAGE = 'myAnnouncementKeys';
+
+export function readMyAnnouncementKeys(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(MY_KEYS_STORAGE) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeMyAnnouncementKeys(keys: Record<string, string>) {
+  try {
+    localStorage.setItem(MY_KEYS_STORAGE, JSON.stringify(keys));
+  } catch {
+    // Storage full or blocked: the announcement just can't be edited from here.
+  }
+}
+
+export function saveMyAnnouncementKey(id: number, key: string) {
+  writeMyAnnouncementKeys({ ...readMyAnnouncementKeys(), [String(id)]: key });
+}
+
+/** Drop keys for announcements that have ended or been removed. */
+export function keepMyAnnouncementKeys(liveIds: number[]) {
+  const keys = readMyAnnouncementKeys();
+  const live = new Set(liveIds.map(String));
+  const kept = Object.fromEntries(Object.entries(keys).filter(([id]) => live.has(id)));
+  if (Object.keys(kept).length !== Object.keys(keys).length) writeMyAnnouncementKeys(kept);
+}
