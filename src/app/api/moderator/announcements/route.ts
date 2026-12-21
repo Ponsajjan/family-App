@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/db";
 import { verifyToken } from "@/utils/auth";
 import { announcementSelect, todayIST } from "@/utils/announcementUtils";
-import { familyNamesFor, getDeviceFamilies } from "@/utils/announcementServer";
 
 /**
  * Pending announcements to review, accepted ones still running (which can be
@@ -38,25 +37,7 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
-    // The device's other families: only how many are waiting in each, so the
-    // page can say to switch family to review them. Moderating stays per family.
-    const session = await getDeviceFamilies(request).catch(() => null);
-    const otherIds = (session?.familyIds ?? []).filter(id => id !== authId);
-    let otherFamilies: { name: string; pending: number }[] = [];
-    if (otherIds.length) {
-      const [counts, names] = await Promise.all([
-        prisma.announcement.groupBy({
-          by: ["authId"],
-          where: { authId: { in: otherIds }, status: "pending", endDate: { gte: today } },
-          _count: { _all: true },
-        }),
-        familyNamesFor(otherIds),
-      ]);
-      const countById = new Map(counts.map(c => [c.authId, c._count._all]));
-      otherFamilies = otherIds.map(id => ({ name: names.get(id) || "Another", pending: countById.get(id) ?? 0 }));
-    }
-
-    return NextResponse.json({ pending, approved, ended, otherFamilies, isModerator: decoded.userType === "Moderator" });
+    return NextResponse.json({ pending, approved, ended, isModerator: decoded.userType === "Moderator" });
   } catch (error) {
     console.error("Error fetching moderator announcements:", error);
     if (error instanceof Error && error.name === "JsonWebTokenError") {

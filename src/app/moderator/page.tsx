@@ -249,7 +249,7 @@ export default function ModeratorDashboard() {
                 <LinkButtonOutline
                     linkto={`moderator/announcements`}
                     className="w-full mb-4"
-                    buttonText={`Announcement (${statsFetching ? '..' : data?.pendingAnnouncements ?? '..'})`}
+                    buttonText={`Announcements (${statsFetching ? '..' : data?.pendingAnnouncements ?? '..'})`}
                     disabled={disabledButtons || switchingAccount}
                 />
                 <ButtonOutline

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
-import { sendTodayEventNotifications } from "@/utils/pushNotify";
+import { runDailyNotifications } from "@/utils/pushNotify";
 
 export const runtime = "nodejs";
 
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-        const result = await sendTodayEventNotifications();
+        const result = await runDailyNotifications();
         return NextResponse.json({ success: true, ...result });
     } catch (error) {
         console.error("[cron/notifications] error:", error);

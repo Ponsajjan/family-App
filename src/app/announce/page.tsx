@@ -84,15 +84,22 @@ export default function AnnouncePage() {
             {sent ? (
               <AnnouncementSent familyId={sent.familyId} title={sent.title} onAnother={() => setSent(null)} />
             ) : (
-              <AnnouncementForm
-                key={formKey}
-                initial={initial}
-                onSubmit={send}
-                submitLabel="Send for review"
-                headingLevel={2}
-                loadingText="Sending..."
-                className="p-4 md:p-6 border border-border_color rounded-lg bg-field_color shadow-md"
-              />
+              // With current announcements listed above, a heading marks where
+              // the form starts; its step headings then sit one level below.
+              <section aria-labelledby={current.length > 0 ? 'create-announcement' : undefined} className="flex flex-col gap-4">
+                {current.length > 0 && (
+                  <h2 id="create-announcement" className="text-xl font-semibold">Create announcement</h2>
+                )}
+                <AnnouncementForm
+                  key={formKey}
+                  initial={initial}
+                  onSubmit={send}
+                  submitLabel="Send for review"
+                  headingLevel={current.length > 0 ? 3 : 2}
+                  loadingText="Sending..."
+                  className="p-4 md:p-6 border border-border_color rounded-lg bg-field_color shadow-md"
+                />
+              </section>
             )}
 
             <YourAnnouncements refreshKey={mineRefresh} onChanged={() => mutate()} />

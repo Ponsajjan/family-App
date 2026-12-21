@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/db/db";
 import { verifyToken } from "@/utils/auth";
 import { posterName, posterNotFound } from "@/utils/announcementServer";
+import { notifyAnnouncementIfDue } from "@/utils/announcementPush";
 import { announcementInputSchema, fieldErrors } from "@/utils/announcementUtils";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -47,6 +48,10 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
       where: { id: announcement.id },
       data: { status: "approved", approvedAt: new Date() },
     });
+    // Push now if its day-before has already come; otherwise the daily run
+    // sends it the day before it starts. Awaited (serverless hosts freeze
+    // after the response), but it never fails the accept.
+    await notifyAnnouncementIfDue(announcement.id);
     return NextResponse.json({ success: true, message: "Announcement accepted" });
   } catch (err) {
     console.error("Error accepting announcement:", err);
@@ -82,6 +87,9 @@ export async function PUT(request: NextRequest, ctx: Ctx) {
       where: { id: announcement.id },
       data: { ...parsed.data, postedBy },
     });
+    // An accepted one moved to start tomorrow or earlier gets its push now
+    // (only if it hasn't had one; there is only ever one).
+    if (announcement.status === "approved") await notifyAnnouncementIfDue(announcement.id);
     return NextResponse.json({ success: true, message: "Announcement updated" });
   } catch (err) {
     console.error("Error editing announcement:", err);

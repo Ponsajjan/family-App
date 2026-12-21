@@ -166,6 +166,10 @@ model Announcement {
   // "pending" until a moderator accepts it; rejected ones are deleted.
   status       String    @default("pending")
   approvedAt   DateTime?
+  // When the one push notification about it was sent (null until then).
+  // It goes out the day before the start date, or right away on accepting if
+  // that day has already come.
+  notifiedAt   DateTime?
   // SHA-256 of the secret edit key returned to the device that posted it.
   // Logins are per family, not per person, so "your own announcement" means
   // one posted from this device (which keeps the key).

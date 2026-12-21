@@ -133,7 +133,7 @@ export default function AnnouncementPopup() {
         </div>
       ) : (
         <div className="flex flex-col gap-4 pb-1">
-          <AnnouncementCard announcement={current} headingLevel={2} descriptionFirst onPosterClick={setMemberId} />
+          <AnnouncementCard announcement={current} headingLevel={2} onPosterClick={setMemberId} />
           <div className="flex border-t border-border_color pt-3">
             <button type="button" className="ml-auto px-4 py-1.5 text-sm rounded-md bg-accent_color text-accent_contrast font-medium" onClick={acknowledge}>
               Got it

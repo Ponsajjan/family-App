@@ -1,23 +1,23 @@
 'use client'
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import Topnav from '@/components/Topnav';
 import Container from '@/components/Container';
+import SlidePanel from '@/components/SlidePanel';
 import MemberPickerPanel from '@/components/MemberPickerPanel';
-import BackLink from '@/components/BackLink';
-import { ChoosePopup } from '@/components/ChoosePopup';
-import AnnouncementCard from '@/components/AnnouncementCard';
-import AnnouncementForm, { AnnouncementFormState, announcementToForm } from '@/components/AnnouncementForm';
+import { AnnouncementFormState } from '@/components/AnnouncementForm';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { RootState } from '@/store';
 import { appFetch } from '@/utils/appFetch';
 import { useRefreshModeratorStats } from '@/utils/useRefreshModeratorStats';
-import { Announcement } from '@/utils/announcementUtils';
+import { Announcement, formatPublishedAt } from '@/utils/announcementUtils';
+import { Filter } from '@/utils/Icons';
+import AnnouncementDetails, { AnnouncementAction } from './Details';
 
 const API_URL = '/api/moderator/announcements';
 
@@ -25,43 +25,85 @@ type Data = {
   pending: Announcement[];
   approved: Announcement[];
   ended: Announcement[];
-  /** The device's other logged-in families and how many announcements wait in each. */
-  otherFamilies?: { name: string; pending: number }[];
   isModerator: boolean;
 };
 
-const btn = 'px-4 py-1.5 rounded-md text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed';
+// The lists in the top bar's filter, as on Verify Members.
+const FILTERS = [
+  { value: 'pending', label: 'Pending', empty: 'No announcements waiting for review' },
+  { value: 'current', label: 'Current', empty: 'No announcements showing right now' },
+  { value: 'ended', label: 'Ended', empty: 'No ended announcements' },
+] as const;
+type FilterValue = (typeof FILTERS)[number]['value'];
 
-export default function ModeratorAnnouncements() {
+const listFor = (data: Data | undefined, filter: FilterValue): Announcement[] =>
+  !data ? [] : filter === 'pending' ? data.pending : filter === 'current' ? data.approved : data.ended;
+
+export default function VerifyAnnouncements() {
   const toast = useToast();
   const router = useRouter();
   const { logout } = useAuth();
   const refreshStats = useRefreshModeratorStats();
   const { mainMemberName, chooseAccountPopup, switchingAccount } = useSelector((state: RootState) => state.terms);
   const { data, isLoading, mutate } = useSWR<Data>(API_URL, { revalidateOnMount: true });
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [showChoosePopup, setShowChoosePopup] = useState(false);
+
+  const [filter, setFilter] = useState<FilterValue>('pending');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const isModerator = data?.isModerator ?? false;
+  const filterInfo = FILTERS.find(f => f.value === filter)!;
+  const items = listFor(data, filter);
 
-  const act = async (a: Announcement, action: 'accept' | 'reject' | 'remove' | 'delete') => {
-    if (busyId !== null) return;
-    if (action !== 'accept' && !window.confirm(
-      action === 'reject' ? `Reject "${a.title}"? It will be deleted.`
-        : action === 'delete' ? `Delete the record of "${a.title}"? This can't be undone.`
-          : `Take down "${a.title}"? It will stop showing to the family.`
-    )) return;
+  // The selected announcement, looked up fresh from the latest data, so the
+  // panel shows it after accepting (it moves from Pending to Current).
+  const selected = selectedId === null ? null
+    : [...(data?.pending ?? []), ...(data?.approved ?? []), ...(data?.ended ?? [])].find(a => a.id === selectedId) ?? null;
+  const selectedIsEnded = !!selected && !!data?.ended.some(a => a.id === selected.id);
 
-    setBusyId(a.id);
+  // Rejected, taken down or deleted: nothing left to show.
+  useEffect(() => {
+    if (data && selectedId !== null && !selected) {
+      setShowDetails(false);
+      setEditing(false);
+    }
+  }, [data, selectedId, selected]);
+
+  const open = (a: Announcement) => {
+    setSelectedId(a.id);
+    setEditing(false);
+    setShowDetails(true);
+  };
+
+  const closeDetails = () => {
+    setShowDetails(false);
+    setEditing(false);
+  };
+
+  const changeFilter = (value: FilterValue) => {
+    setDropdownOpen(false);
+    if (value === filter) return;
+    setFilter(value);
+    closeDetails();
+  };
+
+  const handleForbidden = () => {
+    toast?.show('Unauthorized access. Please login.', 'error', 5000);
+    router.push('/moderator/login');
+  };
+
+  const act = async (a: Announcement, action: AnnouncementAction) => {
+    // No confirm dialog: the panel's hold-to-confirm buttons do that job.
+    if (busy) return;
+
+    setBusy(true);
     try {
       const res = await appFetch(`/api/moderator/announcements/${a.id}`, { method: action === 'accept' ? 'PATCH' : 'DELETE' });
       if (res.status === 401) { logout(); return; }
-      if (res.status === 403) {
-        toast?.show('Unauthorized access. Please login.', 'error', 5000);
-        router.push('/moderator/login');
-        return;
-      }
+      if (res.status === 403) { handleForbidden(); return; }
       const result = await res.json();
       if (!res.ok) {
         toast?.show(result.error || 'Failed to update announcement', 'error', 5000);
@@ -73,7 +115,7 @@ export default function ModeratorAnnouncements() {
     } catch (err: any) {
       toast?.show(err.message || 'Failed to update announcement', 'error', 5000);
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   };
 
@@ -85,181 +127,134 @@ export default function ModeratorAnnouncements() {
         body: JSON.stringify(form),
       });
       if (res.status === 401) { logout(); return; }
-      if (res.status === 403) {
-        toast?.show('Unauthorized access. Please login.', 'error', 5000);
-        router.push('/moderator/login');
-        return;
-      }
+      if (res.status === 403) { handleForbidden(); return; }
       const result = await res.json();
       if (!res.ok) {
         toast?.show(result.error || 'Failed to update announcement', 'error', 5000);
-        if (res.status === 404) { setEditingId(null); await mutate(); }
+        if (res.status === 404) { setEditing(false); await mutate(); }
         return result.fields;
       }
       toast?.show(result.message, 'success', 4000);
-      setEditingId(null);
+      setEditing(false);
       await mutate();
     } catch (err: any) {
       toast?.show(err.message || 'Failed to update announcement', 'error', 5000);
     }
   };
 
-  const disabled = !isModerator || busyId !== null || switchingAccount;
-
-  const editButton = (a: Announcement) => (
-    <button type="button" className={`${btn} border border-border_color bg-main_background mr-auto`} disabled={disabled} onClick={() => setEditingId(a.id)}>
-      Edit
-    </button>
-  );
-
-  const editForm = (a: Announcement) => (
-    <AnnouncementForm
-      initial={announcementToForm(a)}
-      onSubmit={form => save(a, form)}
-      onCancel={() => setEditingId(null)}
-      submitLabel="Save changes"
-      loadingText="Saving..."
-      nameLabel="Posted by"
-    />
-  );
+  const disabled = !isModerator || busy || switchingAccount;
 
   return (
     <div className="w-full">
-      <Topnav />
-      <MemberPickerPanel>
-        <Container className="text-text_color">
-          <div className="max-w-4xl mx-auto w-full p-4 md:pt-10 flex flex-col gap-6">
-            <div className="flex flex-col gap-1">
-              <BackLink href="/moderator" label="Moderator" className="mb-2" />
-              <h1 className="text-2xl md:text-3xl font-bold">Announcements</h1>
-            </div>
-
-            {/* Moderating is per family: say which family this is, and how to
-                get to announcements waiting in the device's other families. */}
-            {chooseAccountPopup.length > 1 && (
-              <div className="p-3 border border-border_color rounded-lg bg-field_color text-sm flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex flex-col gap-1 flex-1 min-w-0">
-                  <p>
-                    Showing <span className="font-semibold">{mainMemberName || 'this'}&apos;s Family</span> only.
-                    To review another family&apos;s announcements, switch to that family.
-                  </p>
-                  {!!data?.otherFamilies?.length && (
-                    <ul className="opacity-70">
-                      {data.otherFamilies.map((f, i) => (
-                        <li key={`${f.name}-${i}`}>
-                          {f.name}&apos;s Family: {f.pending === 0 ? 'nothing' : f.pending} waiting for review
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+      <Topnav>
+        {/* Which list to show, as on Verify Members */}
+        <div className="relative ml-auto mr-0">
+          <button
+            type="button"
+            onClick={() => setDropdownOpen(o => !o)}
+            onBlur={() => setTimeout(() => setDropdownOpen(false), 200)}
+            aria-haspopup="true"
+            aria-expanded={dropdownOpen}
+            aria-label={`Show: ${filterInfo.label} announcements`}
+            className="py-1 px-1 sm:px-2 border border-border_color rounded-md bg-main_background flex justify-between items-center gap-2 w-auto sm:min-w-36"
+          >
+            <span className="hidden sm:block">{filterInfo.label}</span>
+            <span><Filter /></span>
+          </button>
+          {dropdownOpen && (
+            <div className="absolute right-0 mt-2 w-44 bg-field_color border border-border_color shadow-md rounded-md overflow-hidden z-30">
+              {FILTERS.map(f => (
                 <button
+                  key={f.value}
                   type="button"
-                  onClick={() => setShowChoosePopup(true)}
-                  disabled={switchingAccount}
-                  className={`${btn} shrink-0 border border-border_color bg-main_background`}
+                  className={`w-full text-left p-2 md:hover:bg-field_hover flex justify-between gap-2 ${f.value === filter ? 'font-semibold' : ''}`}
+                  onMouseDown={e => e.preventDefault()}
+                  onClick={() => changeFilter(f.value)}
+                  aria-current={f.value === filter ? 'true' : undefined}
                 >
-                  {switchingAccount ? 'Switching…' : 'Switch family'}
+                  <span>{f.label}</span>
+                  {data && <span className="opacity-60 font-normal tabular-nums">{listFor(data, f.value).length}</span>}
                 </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </Topnav>
+
+      <MemberPickerPanel>
+        <Container className="scroll-stable text-text_color">
+          <div className="max-w-3xl">
+            <div className="max-w-xl mx-auto">
+              {/* Sticky list label with the back link, as on Verify Members */}
+              <div className="bg-main_background sticky top-12 md:top-0 z-20 pt-4 px-2">
+                <div className="relative flex">
+                  <span className="absolute top-1/2 -translate-y-1/2 border-b border-border_color block w-full" />
+                  <div className="border border-border_color rounded-md flex justify-start items-center shadow-sm bg-field_color z-10">
+                    <Link href="/moderator" className="px-1" aria-label="Back to Moderator">
+                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1.25rem" height="1.25rem" viewBox="-8.5 0 32 32">
+                        <path d="M15.281 7.188v17.594l-15.281-8.781z" />
+                      </svg>
+                    </Link>
+                    <h1 className="border-l border-border_color px-2 my-1 flex flex-wrap gap-x-1 text-base font-normal">
+                      <span>{filterInfo.label}</span>
+                      {chooseAccountPopup.length > 1 && mainMemberName && <span className="hidden sm:block">{`${mainMemberName}'s Family`}</span>}
+                      <span>Announcements</span>
+                    </h1>
+                  </div>
+                </div>
               </div>
-            )}
 
-            {data && !isModerator && (
-              <p role="status" className="p-3 border border-border_color rounded-lg bg-field_color text-sm">
-                Only a moderator can accept, reject, edit or delete announcements.{' '}
-                <Link href="/moderator/login" className="underline underline-offset-2">Switch to moderator</Link>
-              </p>
-            )}
+              {/* Cards: heading only; the details open in the slide panel. */}
+              <ul className="border-l border-border_color ml-4 mt-[0.3125rem]">
+                {items.map(a => (
+                  <li key={a.id} className="pl-4">
+                    <div className="md:pt-2 pr-3 py-1">
+                      <button
+                        type="button"
+                        onClick={() => open(a)}
+                        aria-current={showDetails && selectedId === a.id ? 'true' : undefined}
+                        className={`w-full text-left cursor-pointer px-3 py-2 border border-l-4 bg-field_color rounded font-medium break-words ${showDetails && selectedId === a.id ? 'border-border_active' : 'border-border_color'}`}
+                      >
+                        <span className="block">{a.title}</span>
+                        {/* Pending: who posted it. Current and Ended: when it was published
+                            (ended ones that were never accepted show no date). */}
+                        {filter === 'pending' ? (
+                          <span className="block text-xs md:text-sm font-normal opacity-65">
+                            <span className="font-medium">Posted by:</span> {a.postedBy}
+                          </span>
+                        ) : a.approvedAt && (
+                          <span className="block text-xs md:text-sm font-normal opacity-65">
+                            <time dateTime={a.approvedAt}>{formatPublishedAt(a.approvedAt)}</time>
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
 
-            <section aria-labelledby="pending-heading" className="flex flex-col gap-4">
-              <h2 id="pending-heading" className="text-xl font-semibold">
-                Waiting for review {data && <span className="font-normal opacity-60">({data.pending.length})</span>}
-              </h2>
-              {isLoading && !data ? (
-                <p className="text-sm opacity-60">Loading…</p>
-              ) : !data?.pending.length ? (
-                <p className="text-sm opacity-60">No announcements waiting.</p>
-              ) : (
-                <ul className="flex flex-col gap-4">
-                  {data.pending.map(a => (
-                    <li key={a.id} className="p-4 border border-border_color rounded-lg bg-field_color shadow-md flex flex-col gap-4">
-                      {editingId === a.id ? editForm(a) : <>
-                      <AnnouncementCard announcement={a} />
-                      <div className="flex flex-wrap gap-2 justify-end border-t border-border_color pt-3">
-                        {editButton(a)}
-                        <button type="button" className={`${btn} border border-border_color bg-main_background`} disabled={disabled} onClick={() => act(a, 'reject')}>
-                          Reject
-                        </button>
-                        <button type="button" className={`${btn} bg-accent_color text-accent_contrast`} disabled={disabled} onClick={() => act(a, 'accept')}>
-                          {busyId === a.id ? 'Saving…' : 'Accept'}
-                        </button>
-                      </div>
-                      </>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section aria-labelledby="approved-heading" className="flex flex-col gap-4">
-              <h2 id="approved-heading" className="text-xl font-semibold">
-                Current announcements {data && <span className="font-normal opacity-60">({data.approved.length})</span>}
-              </h2>
-              <p className="text-sm opacity-60 -mt-2">These pop up for the family once a day until their end date.</p>
-              {data && !data.approved.length && <p className="text-sm opacity-60">None right now.</p>}
-              {!!data?.approved.length && (
-                <ul className="flex flex-col gap-4">
-                  {data.approved.map(a => (
-                    <li key={a.id} className="p-4 border border-border_color rounded-lg bg-field_color flex flex-col gap-4">
-                      {editingId === a.id ? editForm(a) : <>
-                      <AnnouncementCard announcement={a} />
-                      <div className="flex flex-wrap gap-2 justify-end border-t border-border_color pt-3">
-                        {editButton(a)}
-                        <button type="button" className={`${btn} border border-border_color bg-main_background`} disabled={disabled} onClick={() => act(a, 'remove')}>
-                          {busyId === a.id ? 'Removing…' : 'Take down'}
-                        </button>
-                      </div>
-                      </>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section aria-labelledby="ended-heading" className="flex flex-col gap-4">
-              <h2 id="ended-heading" className="text-xl font-semibold">
-                Ended {data && <span className="font-normal opacity-60">({data.ended.length})</span>}
-              </h2>
-              <p className="text-sm opacity-60 -mt-2">Past announcements, kept as a record until you delete them.</p>
-              {data && !data.ended.length && <p className="text-sm opacity-60">None.</p>}
-              {!!data?.ended.length && (
-                <ul className="flex flex-col gap-4">
-                  {data.ended.map(a => (
-                    <li key={a.id} className="p-4 border border-border_color rounded-lg bg-field_color flex flex-col gap-4 opacity-90">
-                      <span className="w-fit px-2 py-0.5 text-xs rounded-full border border-border_color">
-                        {a.status === 'approved' ? 'Was shown' : 'Ended before review'}
-                      </span>
-                      <AnnouncementCard announcement={a} />
-                      <div className="flex justify-end border-t border-border_color pt-3">
-                        <button type="button" className={`${btn} border border-border_color bg-main_background`} disabled={disabled} onClick={() => act(a, 'delete')}>
-                          {busyId === a.id ? 'Deleting…' : 'Delete'}
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+              <div className="min-h-10 px-4 py-2">
+                {isLoading && !data && <p className="px-4">Loading...</p>}
+                {data && items.length === 0 && <p className="p-4">{filterInfo.empty}</p>}
+                {data && items.length > 0 && <p>, , ,</p>}
+              </div>
+            </div>
           </div>
         </Container>
+
+        <SlidePanel showDetails={showDetails} setShowDetails={open => { if (!open) closeDetails(); }}>
+          <AnnouncementDetails
+            announcement={selected}
+            isEnded={selectedIsEnded}
+            editing={editing}
+            setEditing={setEditing}
+            disabled={disabled}
+            onAction={act}
+            onSave={save}
+            onClose={closeDetails}
+          />
+        </SlidePanel>
       </MemberPickerPanel>
-      {showChoosePopup && (
-        <ChoosePopup
-          setShowPopup={setShowChoosePopup}
-          showWarning
-          onSwitchSuccess={() => { setEditingId(null); mutate(); refreshStats(); }}
-        />
-      )}
     </div>
   );
 }

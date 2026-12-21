@@ -128,6 +128,65 @@ export async function sendTodayEventNotifications(): Promise<{ authsNotified: nu
     return { authsNotified, devicesNotified, subscriptionsRemoved: expiredRemoved + deadSubscriptionIds.length };
 }
 
+/**
+ * Sends one push to every device subscribed for a family (Auth), skipping
+ * subscriptions whose login session has expired and deleting those the push
+ * service reports as gone. Used for one-off pushes such as announcements.
+ */
+export async function sendToFamily(
+    authId: number,
+    payload: { title: string; body: string; url?: string }
+): Promise<{ devicesNotified: number; subscriptionsRemoved: number }> {
+    if (!vapidPublicKey || !vapidPrivateKey) {
+        console.error("[push] VAPID keys are not configured; skipping push.");
+        return { devicesNotified: 0, subscriptionsRemoved: 0 };
+    }
+
+    const now = new Date();
+    const subscriptions = await prisma.pushSubscription.findMany({
+        where: { authId, OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
+    });
+
+    const body = JSON.stringify(payload);
+    let devicesNotified = 0;
+    const deadSubscriptionIds: number[] = [];
+    await Promise.all(
+        subscriptions.map(async sub => {
+            try {
+                await webpush.sendNotification(
+                    { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.authKey } },
+                    body
+                );
+                devicesNotified += 1;
+            } catch (err: any) {
+                if (err?.statusCode === 404 || err?.statusCode === 410) {
+                    deadSubscriptionIds.push(sub.id);
+                } else {
+                    console.error(`[push] Failed to send to subscription ${sub.id}:`, err?.message || err);
+                }
+            }
+        })
+    );
+
+    if (deadSubscriptionIds.length > 0) {
+        await prisma.pushSubscription.deleteMany({ where: { id: { in: deadSubscriptionIds } } });
+    }
+    return { devicesNotified, subscriptionsRemoved: deadSubscriptionIds.length };
+}
+
+/**
+ * Everything the daily run sends: today's birthdays/remembrances, and
+ * announcements that start tomorrow (or have already started but were not
+ * yet notified). Used by the in-process scheduler and /api/cron/notifications.
+ */
+export async function runDailyNotifications() {
+    const events = await sendTodayEventNotifications();
+    // Imported here, not at the top, as announcementPush imports this file.
+    const { sendDueAnnouncementNotifications } = await import("./announcementPush");
+    const announcements = await sendDueAnnouncementNotifications();
+    return { ...events, announcements };
+}
+
 // --- In-process daily scheduler ---------------------------------------
 // Only works when the app runs as a standalone, long-lived Node server
 // (next.config.mjs `output: "standalone"`, self-hosted). On serverless hosts
@@ -171,7 +230,7 @@ export function startDailyNotificationScheduler() {
 
     const runAndReschedule = async () => {
         try {
-            const result = await sendTodayEventNotifications();
+            const result = await runDailyNotifications();
             console.log("[push] Daily notification run:", result);
         } catch (err) {
             console.error("[push] Daily notification run failed:", err);

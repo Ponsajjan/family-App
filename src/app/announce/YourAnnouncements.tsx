@@ -122,7 +122,7 @@ export default function YourAnnouncements({ refreshKey, onChanged }: { refreshKe
                 <span className={`w-fit px-2 py-0.5 text-xs rounded-full font-medium ${a.status === 'approved' ? 'bg-accent_color text-accent_contrast' : 'border border-border_color'}`}>
                   {a.status === 'approved' ? 'Showing' : 'Waiting for review'}
                 </span>
-                <AnnouncementCard announcement={a} />
+                <AnnouncementCard announcement={a} showPostedAt />
                 {a.status === 'pending' ? (
                   <div className="flex justify-end gap-2 border-t border-border_color pt-3">
                     <button type="button" className={btn} disabled={editingId !== null || deletingId !== null} onClick={() => remove(a)}>

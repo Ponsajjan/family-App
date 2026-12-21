@@ -174,3 +174,23 @@ export function keepMyAnnouncementKeys(liveIds: number[]) {
   const kept = Object.fromEntries(Object.entries(keys).filter(([id]) => live.has(id)));
   if (Object.keys(kept).length !== Object.keys(keys).length) writeMyAnnouncementKeys(kept);
 }
+
+/** When an announcement was posted, in India time, e.g. "Posted 20 Dec 2026, 9:30 pm". */
+export const formatPostedAt = (iso: string) => stamp("Posted", iso);
+
+/** When a moderator accepted it, e.g. "Published 21 Dec 2026, 1:05 pm". */
+export const formatPublishedAt = (iso: string) => stamp("Published", iso);
+
+function stamp(label: string, iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return `${label} ` + d.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
