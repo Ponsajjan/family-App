@@ -3,9 +3,14 @@ import prisma from "@/db/db";
 import { verifyToken } from "@/utils/auth";
 import { announcementSelect, todayIST } from "@/utils/announcementUtils";
 
+/** Ended announcements per page (that list keeps growing, so it is paged). */
+const ENDED_PAGE_SIZE = 20;
+
 /**
- * Pending announcements to review, accepted ones still running (which can be
- * taken down), and ended ones kept as a record until a moderator deletes them.
+ * Default: pending announcements to review and accepted ones still running,
+ * together (both stay short).
+ * `?list=ended&page=N`: one page of ended ones, newest first, kept as a record
+ * until a moderator deletes them; loaded only when that list is opened.
  */
 export async function GET(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
@@ -18,7 +23,27 @@ export async function GET(request: NextRequest) {
 
     const today = todayIST();
 
-    const [pending, approved, ended] = await Promise.all([
+    const isModerator = decoded.userType === "Moderator";
+    const { searchParams } = new URL(request.url);
+
+    if (searchParams.get("list") === "ended") {
+      const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+      // Ended, whether accepted or never reviewed. One extra row says if there is more.
+      const rows = await prisma.announcement.findMany({
+        where: { authId, endDate: { lt: today } },
+        select: announcementSelect,
+        orderBy: [{ endDate: "desc" }, { id: "desc" }],
+        skip: (page - 1) * ENDED_PAGE_SIZE,
+        take: ENDED_PAGE_SIZE + 1,
+      });
+      return NextResponse.json({
+        ended: rows.slice(0, ENDED_PAGE_SIZE),
+        hasMore: rows.length > ENDED_PAGE_SIZE,
+        isModerator,
+      });
+    }
+
+    const [pending, approved] = await Promise.all([
       prisma.announcement.findMany({
         where: { authId, status: "pending", endDate: { gte: today } },
         select: announcementSelect,
@@ -29,15 +54,9 @@ export async function GET(request: NextRequest) {
         select: announcementSelect,
         orderBy: [{ startDate: "asc" }, { id: "asc" }],
       }),
-      // Ended, whether accepted or never reviewed. Newest first.
-      prisma.announcement.findMany({
-        where: { authId, endDate: { lt: today } },
-        select: announcementSelect,
-        orderBy: [{ endDate: "desc" }, { id: "desc" }],
-      }),
     ]);
 
-    return NextResponse.json({ pending, approved, ended, isModerator: decoded.userType === "Moderator" });
+    return NextResponse.json({ pending, approved, isModerator });
   } catch (error) {
     console.error("Error fetching moderator announcements:", error);
     if (error instanceof Error && error.name === "JsonWebTokenError") {

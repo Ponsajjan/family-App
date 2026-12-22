@@ -133,7 +133,7 @@ export default function YourAnnouncements({ refreshKey, onChanged }: { refreshKe
                     </button>
                   </div>
                 ) : (
-                  <p className="text-xs opacity-60 border-t border-border_color pt-3">Accepted by a moderator, so it can no longer be changed.</p>
+                  <p className="text-xs opacity-60 border-t border-border_color pt-3">Accepted by a moderator, contact moderator for further changes.</p>
                 )}
               </>
             )}

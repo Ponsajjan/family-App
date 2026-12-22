@@ -3,7 +3,7 @@ import prisma from "@/db/db";
 import { verifyToken } from "@/utils/auth";
 import { posterName, posterNotFound } from "@/utils/announcementServer";
 import { notifyAnnouncementIfDue } from "@/utils/announcementPush";
-import { announcementInputSchema, fieldErrors } from "@/utils/announcementUtils";
+import { announcementInputSchema, fieldErrors, todayIST } from "@/utils/announcementUtils";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -28,7 +28,7 @@ async function authorize(request: NextRequest, ctx: Ctx) {
 
   const announcement = await prisma.announcement.findFirst({
     where: { id, authId: decoded.authId },
-    select: { id: true, authId: true, status: true },
+    select: { id: true, authId: true, status: true, endDate: true },
   });
   if (!announcement) return { error: NextResponse.json({ error: "Announcement not found" }, { status: 404 }) };
 
@@ -43,6 +43,13 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
 
     if (announcement.status === "approved") {
       return NextResponse.json({ success: true, message: "Already accepted" });
+    }
+    // E.g. a list left open past midnight: it can only be deleted now.
+    if (announcement.endDate < todayIST()) {
+      return NextResponse.json(
+        { error: "This announcement has already ended, so it can't be accepted. It is now under Ended." },
+        { status: 409 }
+      );
     }
     await prisma.announcement.update({
       where: { id: announcement.id },

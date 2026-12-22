@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
+import useSWRInfinite from 'swr/infinite';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
@@ -17,16 +18,19 @@ import { appFetch } from '@/utils/appFetch';
 import { useRefreshModeratorStats } from '@/utils/useRefreshModeratorStats';
 import { Announcement, formatPublishedAt } from '@/utils/announcementUtils';
 import { Filter } from '@/utils/Icons';
+import { useInfiniteScroll } from '@/utils/useInfiniteScroll';
 import AnnouncementDetails, { AnnouncementAction } from './Details';
 
 const API_URL = '/api/moderator/announcements';
 
+// Pending and Current come together (both stay short); Ended, which keeps
+// growing, is loaded a page at a time and only once that list is opened.
 type Data = {
   pending: Announcement[];
   approved: Announcement[];
-  ended: Announcement[];
   isModerator: boolean;
 };
+type EndedPage = { ended: Announcement[]; hasMore: boolean; isModerator: boolean };
 
 // The lists in the top bar's filter, as on Verify Members.
 const FILTERS = [
@@ -36,8 +40,6 @@ const FILTERS = [
 ] as const;
 type FilterValue = (typeof FILTERS)[number]['value'];
 
-const listFor = (data: Data | undefined, filter: FilterValue): Announcement[] =>
-  !data ? [] : filter === 'pending' ? data.pending : filter === 'current' ? data.approved : data.ended;
 
 export default function VerifyAnnouncements() {
   const toast = useToast();
@@ -48,29 +50,67 @@ export default function VerifyAnnouncements() {
   const { data, isLoading, mutate } = useSWR<Data>(API_URL, { revalidateOnMount: true });
 
   const [filter, setFilter] = useState<FilterValue>('pending');
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // Open on Current instead when nothing is waiting but something is showing.
+  // Only once, on the first load, so it never overrides the moderator's choice.
+  const startListPicked = useRef(false);
+  useEffect(() => {
+    if (!data || startListPicked.current) return;
+    startListPicked.current = true;
+    if (data.pending.length === 0 && data.approved.length > 0) setFilter(f => (f === 'pending' ? 'current' : f));
+  }, [data]);
+
+  // Ended pages: the key is null until the Ended list is opened, so nothing
+  // is fetched before then.
+  const {
+    data: endedPages,
+    isLoading: endedLoading,
+    isValidating: endedValidating,
+    size: endedSize,
+    setSize: setEndedSize,
+    mutate: mutateEnded,
+  } = useSWRInfinite<EndedPage>(
+    (index, previous) => {
+      if (filter !== 'ended') return null;
+      if (previous && !previous.hasMore) return null;
+      return `${API_URL}?list=ended&page=${index + 1}`;
+    },
+    { revalidateFirstPage: false },
+  );
+  const ended = endedPages?.flatMap(p => p.ended) ?? [];
+  const endedHasMore = endedPages ? endedPages[endedPages.length - 1]?.hasMore ?? false : false;
+  const endedFetchingMore = endedValidating && !!endedPages && endedSize > endedPages.length;
+  const loadMoreEnded = () => { if (endedHasMore && !endedValidating) setEndedSize(endedSize + 1); };
+  useInfiniteScroll(containerRef, endedValidating, filter === 'ended' && endedHasMore, loadMoreEnded);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const isModerator = data?.isModerator ?? false;
+  const isModerator = (filter === 'ended' ? endedPages?.[0]?.isModerator : undefined) ?? data?.isModerator ?? false;
   const filterInfo = FILTERS.find(f => f.value === filter)!;
-  const items = listFor(data, filter);
+  const items = filter === 'pending' ? data?.pending ?? [] : filter === 'current' ? data?.approved ?? [] : ended;
+  const listLoaded = filter === 'ended' ? !!endedPages : !!data;
+  const listLoading = filter === 'ended' ? endedLoading : isLoading && !data;
 
   // The selected announcement, looked up fresh from the latest data, so the
   // panel shows it after accepting (it moves from Pending to Current).
   const selected = selectedId === null ? null
-    : [...(data?.pending ?? []), ...(data?.approved ?? []), ...(data?.ended ?? [])].find(a => a.id === selectedId) ?? null;
-  const selectedIsEnded = !!selected && !!data?.ended.some(a => a.id === selected.id);
+    : [...(data?.pending ?? []), ...(data?.approved ?? []), ...ended].find(a => a.id === selectedId) ?? null;
+  const selectedIsEnded = !!selected && ended.some(a => a.id === selected.id);
 
   // Rejected, taken down or deleted: nothing left to show.
   useEffect(() => {
-    if (data && selectedId !== null && !selected) {
+    if (listLoaded && selectedId !== null && !selected) {
       setShowDetails(false);
       setEditing(false);
     }
-  }, [data, selectedId, selected]);
+  }, [listLoaded, selectedId, selected]);
+
+  // Refreshes whichever lists an action could have changed.
+  const refreshLists = () => Promise.all([mutate(), filter === 'ended' ? mutateEnded() : undefined]);
 
   const open = (a: Announcement) => {
     setSelectedId(a.id);
@@ -110,7 +150,7 @@ export default function VerifyAnnouncements() {
       } else {
         toast?.show(result.message, 'success', 4000);
       }
-      await mutate();
+      await refreshLists();
       refreshStats();
     } catch (err: any) {
       toast?.show(err.message || 'Failed to update announcement', 'error', 5000);
@@ -131,12 +171,12 @@ export default function VerifyAnnouncements() {
       const result = await res.json();
       if (!res.ok) {
         toast?.show(result.error || 'Failed to update announcement', 'error', 5000);
-        if (res.status === 404) { setEditing(false); await mutate(); }
+        if (res.status === 404) { setEditing(false); await refreshLists(); }
         return result.fields;
       }
       toast?.show(result.message, 'success', 4000);
       setEditing(false);
-      await mutate();
+      await refreshLists();
     } catch (err: any) {
       toast?.show(err.message || 'Failed to update announcement', 'error', 5000);
     }
@@ -173,7 +213,12 @@ export default function VerifyAnnouncements() {
                   aria-current={f.value === filter ? 'true' : undefined}
                 >
                   <span>{f.label}</span>
-                  {data && <span className="opacity-60 font-normal tabular-nums">{listFor(data, f.value).length}</span>}
+                  {/* Counts for Pending and Current only: Ended isn't loaded up front. */}
+                  {data && f.value !== 'ended' && (
+                    <span className="opacity-60 font-normal tabular-nums">
+                      {(f.value === 'pending' ? data.pending : data.approved).length}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -182,7 +227,7 @@ export default function VerifyAnnouncements() {
       </Topnav>
 
       <MemberPickerPanel>
-        <Container className="scroll-stable text-text_color">
+        <Container className="scroll-stable text-text_color" ref={containerRef}>
           <div className="max-w-3xl">
             <div className="max-w-xl mx-auto">
               {/* Sticky list label with the back link, as on Verify Members */}
@@ -234,9 +279,15 @@ export default function VerifyAnnouncements() {
               </ul>
 
               <div className="min-h-10 px-4 py-2">
-                {isLoading && !data && <p className="px-4">Loading...</p>}
-                {data && items.length === 0 && <p className="p-4">{filterInfo.empty}</p>}
-                {data && items.length > 0 && <p>, , ,</p>}
+                {(listLoading || endedFetchingMore) && <p className="px-4">Loading...</p>}
+                {listLoaded && !listLoading && items.length === 0 && <p className="p-4">{filterInfo.empty}</p>}
+                {/* In case the page is too short to scroll, or for keyboard users */}
+                {filter === 'ended' && endedHasMore && !endedValidating && (
+                  <button type="button" onClick={loadMoreEnded} className="px-4 py-1 text-sm underline underline-offset-2">
+                    Load more
+                  </button>
+                )}
+                {listLoaded && items.length > 0 && !(filter === 'ended' && endedHasMore) && <p>, , ,</p>}
               </div>
             </div>
           </div>

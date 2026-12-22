@@ -23,7 +23,7 @@ async function findOwn(request: NextRequest, ctx: Ctx, editKey: unknown) {
   }
   // Once a moderator has accepted it, it is theirs to manage.
   if (existing.status !== "pending") {
-    return { error: NextResponse.json({ error: "A moderator has already accepted this announcement, so it can no longer be changed." }, { status: 409 }) };
+    return { error: NextResponse.json({ error: "A moderator has already accepted this announcement, contact moderator for further changes." }, { status: 409 }) };
   }
   return { existing };
 }
@@ -60,7 +60,7 @@ export async function PUT(request: NextRequest, ctx: Ctx) {
       data: { ...parsed.data, postedBy },
     });
     if (!count) {
-      return NextResponse.json({ error: "A moderator has already reviewed this announcement, so it can no longer be changed." }, { status: 409 });
+      return NextResponse.json({ error: "A moderator has already reviewed this announcement, contact moderator for further changes." }, { status: 409 });
     }
     return NextResponse.json({ success: true, message: "Saved. It is still waiting for a moderator to accept it." });
   } catch (error) {

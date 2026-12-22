@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getCookie } from 'cookies-next';
+import { useSWRConfig } from 'swr';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import PopupModal from '@/components/PopupModal';
@@ -37,6 +38,7 @@ export default function AnnouncementPopup() {
   const { currentAuthId } = useSelector((state: RootState) => state.terms);
   const [queue, setQueue] = useState<Announcement[]>([]);
   const [index, setIndex] = useState(0);
+  const { mutate } = useSWRConfig();
   // The posting member being viewed in place of the announcement, if any.
   const [memberId, setMemberId] = useState<number | null>(null);
 
@@ -48,7 +50,10 @@ export default function AnnouncementPopup() {
     try {
       const res = await fetch('/api/announcements', { cache: 'no-store' });
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return;
-      const { data } = (await res.json()) as { data: Announcement[] };
+      const json = (await res.json()) as { data: Announcement[] };
+      const { data } = json;
+      // Share the list (Sidenav's Announce dot, the Announce page) without refetching.
+      mutate('/api/announcements', json, { revalidate: false });
       const today = todayIST();
       const shown = readShown();
 
@@ -68,7 +73,7 @@ export default function AnnouncementPopup() {
     } catch {
       // Offline or server error: try again on the next check.
     }
-  }, []);
+  }, [mutate]);
 
   // On load, after switching family, and when the app comes back to the
   // foreground (an installed app can stay open across midnight).
