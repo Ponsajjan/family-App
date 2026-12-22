@@ -52,7 +52,7 @@ export function announcementToForm(a: Announcement): AnnouncementFormState {
 const STEPS: { title: string; fields: (keyof AnnouncementFormState)[] }[] = [
   { title: 'What', fields: ['title', 'content'] },
   { title: 'Where', fields: ['venue', 'mapLink'] },
-  { title: 'When', fields: ['startDate', 'startTime', 'endDate', 'endTime'] },
+  { title: 'When', fields: ['startDate', 'endDate', 'startTime', 'endTime'] },
   { title: 'Who', fields: ['postedById', 'contactName', 'contactPhone'] },
 ];
 
@@ -249,8 +249,8 @@ export default function AnnouncementForm({
             <p className="text-xs opacity-60 -mt-2">The popup shows every day until the end date.</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><DatePicker label="Start date" value={form.startDate} onChange={set('startDate')} max={maxDate} required error={errors.startDate} /></div>
-              <div><TimePicker label="Start time" showOptional value={form.startTime} onChange={set('startTime')} error={errors.startTime} /></div>
               <div><DatePicker label="End date" value={form.endDate} onChange={set('endDate')} min={form.startDate && form.startDate > today ? form.startDate : today} max={maxDate} required error={errors.endDate} /></div>
+              <div><TimePicker label="Start time" showOptional value={form.startTime} onChange={set('startTime')} error={errors.startTime} /></div>
               <div><TimePicker label="End time" showOptional value={form.endTime} onChange={set('endTime')} error={errors.endTime} /></div>
             </div>
           </>
