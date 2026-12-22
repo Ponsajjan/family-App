@@ -1,5 +1,7 @@
 import { Birthday, Deathday } from '@/utils/Icons';
 import { format } from 'date-fns';
+import CalendarAnnouncementList from '@/components/CalendarAnnouncementList';
+import { Announcement } from '@/utils/announcementUtils';
 
 interface CalendarMonthlyEvent {
     id: string;
@@ -19,10 +21,26 @@ const toEventDate = (iso: string | Date) => {
     return local;
 };
 
-function OnDate({ events, onMemberClick }: { events: CalendarMonthlyEvent[], onMemberClick?: (id: string) => void }) {
+function OnDate({ events, onMemberClick, announcements = [], onAnnouncementClick }: {
+    events: CalendarMonthlyEvent[],
+    onMemberClick?: (id: string) => void,
+    /** Accepted announcements running on this date, listed above the members. */
+    announcements?: Announcement[],
+    onAnnouncementClick?: (id: number) => void,
+}) {
 
     return (
-        <ul className='pt-4 pb-2 px-4 list-none' aria-label="Events on this date">
+        <>
+        {announcements.length > 0 && onAnnouncementClick && (
+            <CalendarAnnouncementList
+                announcements={announcements}
+                onSelect={onAnnouncementClick}
+                className={`pt-4 px-4 ${events.length ? '' : 'pb-2'}`}
+                itemClassName="mb-2"
+            />
+        )}
+        {events.length > 0 && (
+        <ul className={`${announcements.length > 0 && onAnnouncementClick ? '' : 'pt-4'} pb-2 px-4 list-none`} aria-label="Events on this date">
             {events.map((item, index) => {
                 const eventTypeLabel = item.type === 'birthday' ? 'Birthday' : 'Death anniversary';
                 return (
@@ -63,6 +81,8 @@ function OnDate({ events, onMemberClick }: { events: CalendarMonthlyEvent[], onM
                 );
             })}
         </ul>
+        )}
+        </>
     );
 }
 

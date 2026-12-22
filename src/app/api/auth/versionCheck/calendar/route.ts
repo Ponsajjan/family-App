@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/utils/auth";
 import { getAllAuthIds } from "@/utils/switchAccountHelpers";
-import { fetchCalendarData } from "@/utils/calendarUtils";
+import { fetchCalendarData, fetchMonthAnnouncements } from "@/utils/calendarUtils";
 
 export async function GET(request: NextRequest) {
     const token = request.cookies.get("token")?.value;
@@ -24,9 +24,10 @@ export async function GET(request: NextRequest) {
 
         const { allAuthIds, updatedAt } = await getAllAuthIds(authId, userType, selectedAuthId);
 
-        // Version check logic
-        const serverVersionString = JSON.stringify(updatedAt);
-        if (clientVersion === serverVersionString) {
+        // Version check logic (same shape as the calendar route's _version)
+        const { announcements, announcementDays, announcementVersion } = await fetchMonthAnnouncements(month, year, allAuthIds);
+        const serverVersion = { ...updatedAt, announcements: announcementVersion };
+        if (clientVersion === JSON.stringify(serverVersion)) {
             return NextResponse.json({ mismatch: false });
         }
 
@@ -39,7 +40,9 @@ export async function GET(request: NextRequest) {
                 eventDates,
                 datesList,
                 todayISODate,
-                _version: updatedAt
+                announcements,
+                announcementDays,
+                _version: serverVersion
             }
         });
 

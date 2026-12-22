@@ -82,6 +82,7 @@ export default function TermsLayout({ children }: Readonly<{ children: React.Rea
                                     <li className='list-outside'>Ensure family member details are accurately recorded</li>
                                     <li className='list-outside'>Add family relationships <span className='whitespace-nowrap'>(Partner | Children)</span> if applicable</li>
                                     <li className='list-outside'>New members stay hidden from the Calendar, Relations chart and Timeline until verified</li>
+                                    <li className='list-outside'>Use Announce only for family events and news. Announcements appear in the daily popup and Calendar once a moderator approves them</li>
                                 </ul>
                                 <p className="mt-4 italic opacity-65">
                                     Note: Verified member information is locked to preserve data integrity. Updates to a verified member require moderator approval.

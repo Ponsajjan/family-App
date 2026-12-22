@@ -13,6 +13,8 @@ import { format } from 'date-fns';
 import { appFetch } from "@/utils/appFetch";
 import CalendarMemberDetail from "../components/CalendarMemberDetail";
 import { useToast } from "@/components/Toast";
+import AnnouncementCard from "@/components/AnnouncementCard";
+import { Announcement as AnnouncementData } from "@/utils/announcementUtils";
 
 // Helper function to get current date in IST
 const getCurrentIndiaDate = () => {
@@ -60,7 +62,9 @@ export default function Calendar() {
   const [selectedDate, setSelectedDate] = useState('');
   const [eventForDate, setEventForDate] = useState<CalendarMonthlyEvent[]>([]);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
-  const [showPopupFor, setShowPopupFor] = useState<'member' | 'date' | null>(null);
+  const [showPopupFor, setShowPopupFor] = useState<'member' | 'date' | 'announcement' | null>(null);
+  const [announcementsForDate, setAnnouncementsForDate] = useState<AnnouncementData[]>([]);
+  const [selectedAnnouncementId, setSelectedAnnouncementId] = useState<number | null>(null);
   const [canGoBackToDate, setCanGoBackToDate] = useState(false);
 
   // Helper functions for first/last day of the month
@@ -88,7 +92,7 @@ export default function Calendar() {
   }
 
   const showEventForDate = (date: number) => {
-    if (!datesList.includes(date)) {
+    if (!dayHasEvents(date)) {
       return;
     }
 
@@ -127,6 +131,9 @@ export default function Calendar() {
         return false;
       }
     });
+    // Announcements running on this date ("YYYY-MM-DD" strings compare in order).
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+    setAnnouncementsForDate(announcements.filter(a => a.startDate <= iso && a.endDate >= iso));
     // setSelectedMemberId(null)
     setEventForDate(filtered);
     setShowPopup(true);
@@ -199,6 +206,11 @@ export default function Calendar() {
 
   const eventDatesValue = useMemo(() => calendarData?.eventDates || {}, [calendarData]);
   const datesList = useMemo(() => calendarData?.datesList || [], [calendarData]);
+  // Accepted announcements this month, and the days they run on.
+  const announcements: AnnouncementData[] = useMemo(() => calendarData?.announcements || [], [calendarData]);
+  const announcementDays: number[] = useMemo(() => calendarData?.announcementDays || [], [calendarData]);
+  const dayHasEvents = (date: number) => datesList.includes(date) || announcementDays.includes(date);
+  const selectedAnnouncement = announcements.find(a => a.id === selectedAnnouncementId) || null;
   const currentISODate = format(currentIndiaDate, 'yyyy-MM-dd');
 
   useEffect(() => {
@@ -228,7 +240,7 @@ export default function Calendar() {
       setShowPopupFor('member');
       setShowPopup(true);
     }
-    if (event === 'date' && datesList?.includes(data)) {
+    if (event === 'date' && dayHasEvents(data)) {
       showEventForDate(data);
       setShowPopupFor('date');
       setCanGoBackToDate(false);
@@ -236,6 +248,13 @@ export default function Calendar() {
     }
     return
   }
+
+  const openAnnouncement = (id: number, fromDatePopup: boolean) => {
+    setSelectedAnnouncementId(id);
+    setCanGoBackToDate(fromDatePopup);
+    setShowPopupFor('announcement');
+    setShowPopup(true);
+  };
 
   return (
     <div className="w-full">
@@ -298,13 +317,15 @@ export default function Calendar() {
                 const date = index + 1;
                 const cellDate = new Date(year, month, date);
                 const cellIsToday = isToday(cellDate);
-                const hasEvent = datesList?.includes(date);
+                const hasMemberEvent = datesList?.includes(date);
+                const hasAnnouncement = announcementDays.includes(date);
+                const hasEvent = hasMemberEvent || hasAnnouncement;
 
                 return (
                   <div
                     key={date}
                     role="gridcell"
-                    aria-label={`${date} ${moment(calendarDate).tz("Asia/Kolkata").format("MMMM")}${hasEvent ? ', has events' : ''}${cellIsToday ? ', today' : ''}`}
+                    aria-label={`${date} ${moment(calendarDate).tz("Asia/Kolkata").format("MMMM")}${hasMemberEvent ? ', has events' : ''}${hasAnnouncement ? ', has announcements' : ''}${cellIsToday ? ', today' : ''}`}
                     tabIndex={hasEvent ? 0 : undefined}
                     onClick={() => HandlePopupData('date', date)}
                     onKeyDown={hasEvent ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); HandlePopupData('date', date); } } : undefined}
@@ -312,7 +333,9 @@ export default function Calendar() {
                     className={`date-cell ${cellIsToday ? "bg-accent_color text-accent_contrast" : ""
                       } ${hasEvent && 'cursor-pointer'} h-12 border-r flex flex-col justify-center items-center border-b border-border_color relative`}
                   >
-                    {hasEvent && !isLoading && <p className={`${cellIsToday ? "text-accent_contrast" : "text-accent_color"} mt-4 text-xl font-extrabold`} aria-hidden="true">.</p>}
+                    {/* Birthdays / remembrances: a dot above the number. Announcements: a short bar just below it. */}
+                    {hasMemberEvent && !isLoading && <p className={`${cellIsToday ? "text-accent_contrast" : "text-accent_color"} absolute -top-1 leading-none text-xl font-extrabold`} aria-hidden="true">.</p>}
+                    {hasAnnouncement && !isLoading && <span className={`${cellIsToday ? "bg-accent_contrast" : "bg-accent_color"} absolute bottom-2.5 h-0.5 w-5 rounded-full`} aria-hidden="true" />}
                     <p className={`absolute p-0.5`}>{date}</p>
                   </div>
                 );
@@ -363,7 +386,7 @@ export default function Calendar() {
                     </div>
                   );
                 })()}
-                {showPopupFor === 'member' && canGoBackToDate && (
+                {showPopupFor !== 'date' && canGoBackToDate && (
                   <div className="border-b sticky top-0 z-20 flex justify-between items-center border-border_color px-4 min-h-[3.2rem] py-1.5">
                     <button
                       onClick={() => { setShowPopupFor('date'); setCanGoBackToDate(false); }}
@@ -375,7 +398,12 @@ export default function Calendar() {
                   </div>
                 )}
                 <div className={`${canGoBackToDate ? '[&_.sticky]:!top-[3.2rem]' : ''}`}>
-                  {showPopupFor === 'date' && <OnDate events={eventForDate} onMemberClick={(id) => HandlePopupData('member', id, true)} />}
+                  {showPopupFor === 'date' && <OnDate events={eventForDate} onMemberClick={(id) => HandlePopupData('member', id, true)} announcements={announcementsForDate} onAnnouncementClick={(id) => openAnnouncement(id, true)} />}
+                  {showPopupFor === 'announcement' && selectedAnnouncement && (
+                    <div className="p-4">
+                      <AnnouncementCard announcement={selectedAnnouncement} headingLevel={2} meta={canGoBackToDate ? 'inline' : 'beside-close'} />
+                    </div>
+                  )}
                   {showPopupFor === 'member' && <CalendarMemberDetail memberId={selectedMemberId} />}
                 </div>
               </div>
@@ -384,8 +412,8 @@ export default function Calendar() {
         </Container>
         <div className="w-full lg:max-w-[36.25rem] mx-auto bg-main_background md:bg-field_color">
           {isLoading ? <Loading /> :
-            datesList?.length > 0
-              ? <CalendarMonthlyData eventDatesValue={eventDatesValue} month={month} year={year} todayISODate={calendarData?.todayISODate} currentISODate={currentISODate} setSelectedMemberId={HandlePopupData} />
+            datesList?.length > 0 || announcements.length > 0
+              ? <CalendarMonthlyData eventDatesValue={eventDatesValue} month={month} year={year} todayISODate={calendarData?.todayISODate} currentISODate={currentISODate} setSelectedMemberId={HandlePopupData} announcements={announcements} onAnnouncementClick={(id) => openAnnouncement(id, false)} />
               : <p className="text-center pt-4 text-text_color">{error?.message ? error?.message : 'No events in this month...'}</p>}
         </div>
       </div>

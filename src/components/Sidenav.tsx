@@ -1,30 +1,18 @@
 "use client";
 
-import { Announcement, AppsIcon, BurgerMenuIcon, CalendarIcon, CloseIcon, FamilyProfessionals, Moderator, RelationshipFinderIcon, RelativesIcon, Terms, TimelineIcon, TreeIcon } from "@/utils/Icons";
+import { AnnouncementMegaphone, AppsIcon, BurgerMenuIcon, CalendarIcon, CloseIcon, FamilyProfessionals, Moderator, RelationshipFinderIcon, RelativesIcon, Terms, TimelineIcon, TreeIcon } from "@/utils/Icons";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import useSWR from "swr";
 import { RootState } from "@/store";
-import { todayIST, type Announcement as AnnouncementItem } from "@/utils/announcementUtils";
+import { todayIST } from "@/utils/announcementUtils";
 
 export default function Sidenav() {
     const [showNav, setShowNav] = useState(false);
     const { anyAccountHasIssues, moderatorStatsFetching } = useSelector((state: RootState) => state.terms);
     const statsFetching = moderatorStatsFetching > 0;
-    // Current announcements for the logged-in families, read from the cache
-    // only: AnnouncementPopup fetches this list on load and when the app comes
-    // back to the foreground, and the Announce page keeps it fresh. (A null
-    // fetcher would fall back to the global one, so revalidation is off instead.)
-    const { data: announcements } = useSWR<{ data: AnnouncementItem[] }>("/api/announcements", {
-        revalidateOnMount: false,
-        revalidateIfStale: false,
-        revalidateOnFocus: false,
-        revalidateOnReconnect: false,
-    });
-    const hasCurrentAnnouncements = (announcements?.data?.length ?? 0) > 0;
-
     // Today's birthdays and remembrances: this month's calendar data, under the
     // same key the Calendar page uses (so it is fetched once and shared). Only
     // counts if it was worked out for today, not a month cached since yesterday.
@@ -71,7 +59,7 @@ export default function Sidenav() {
                         <NavLink linkName="Kinship" link="relationship" onClick={closeNav} />
                         <NavLink linkName="Timeline" link="timeline" onClick={closeNav} />
                         <NavLink linkName="Add/Edit" link="add_edit" onClick={closeNav} />
-                        <NavLink linkName="Announce" link="announce" onClick={closeNav} showDot={hasCurrentAnnouncements} dotLabel="has current announcements" />
+                        <NavLink linkName="Announce" link="announce" onClick={closeNav} />
                         <NavLink linkName="Apps" link="apps" onClick={closeNav} />
                         <NavLink linkName="Moderator" link="moderator" onClick={closeNav} showDot={anyAccountHasIssues || statsFetching} dotPulsing={statsFetching} dotLabel={statsFetching ? "checking pending items" : "has pending items"} />
                         <span className="border-t border-border_color pt-2 mt-6 block mx-4" aria-hidden="true"></span>
@@ -103,7 +91,7 @@ export function NavLink({ link, linkName, onClick, showDot, dotPulsing, dotLabel
                 {linkName === 'Timeline' && <TimelineIcon />}
                 {linkName === 'Kinship' && <RelationshipFinderIcon />}
                 {linkName === 'Add/Edit' && <FamilyProfessionals />}
-                {linkName === 'Announce' && <Announcement />}
+                {linkName === 'Announce' && <AnnouncementMegaphone />}
                 {linkName === 'Apps' && <AppsIcon />}
                 {linkName === 'Moderator' && <Moderator />}
                 {linkName === 'Terms' && <Terms />}

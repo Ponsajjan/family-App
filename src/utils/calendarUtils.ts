@@ -1,4 +1,6 @@
 import prisma from "@/db/db";
+import { announcementSelect } from "@/utils/announcementUtils";
+import { familyNamesFor } from "@/utils/announcementServer";
 
 export interface CalendarMonthlyEvent {
     id: number;
@@ -160,4 +162,46 @@ function categorizeCurrentMonth(
     } else {
         categories.upcomingEvents.push(event);
     }
+}
+
+/**
+ * Accepted announcements that run on any day of the given month, for the
+ * logged-in families. Kept apart from the birthday / remembrance buckets so
+ * those (and the today popup / sidenav dot built on them) stay as they are.
+ * `announcementDays` are the days of the month an announcement covers, and
+ * `announcementVersion` changes whenever one is accepted, edited or removed,
+ * so the calendar's version check picks it up.
+ */
+export async function fetchMonthAnnouncements(month: number, year: number, allAuthIds: number[]) {
+    const mm = String(month).padStart(2, '0');
+    const lastDay = new Date(year, month, 0).getDate();
+    const first = `${year}-${mm}-01`;
+    const last = `${year}-${mm}-${String(lastDay).padStart(2, '0')}`;
+
+    const rows = await prisma.announcement.findMany({
+        where: { authId: { in: allAuthIds }, status: "approved", startDate: { lte: last }, endDate: { gte: first } },
+        select: { ...announcementSelect, authId: true, updatedAt: true },
+        orderBy: [{ startDate: "asc" }, { id: "asc" }],
+    });
+
+    // Label each with its family when more than one is logged in.
+    const names = allAuthIds.length > 1 && rows.length
+        ? await familyNamesFor([...new Set(rows.map(r => r.authId))])
+        : new Map<number, string>();
+
+    const days = new Set<number>();
+    let latest = 0;
+    const announcements = rows.map(({ authId, updatedAt, ...a }) => {
+        latest = Math.max(latest, updatedAt.getTime());
+        const from = a.startDate < first ? 1 : Number(a.startDate.slice(8, 10));
+        const to = a.endDate > last ? lastDay : Number(a.endDate.slice(8, 10));
+        for (let d = from; d <= to; d++) days.add(d);
+        return { ...a, familyName: names.get(authId) || null };
+    });
+
+    return {
+        announcements,
+        announcementDays: Array.from(days).sort((x, y) => x - y),
+        announcementVersion: `${rows.length}:${latest}`,
+    };
 }

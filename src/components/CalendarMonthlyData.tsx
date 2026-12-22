@@ -1,6 +1,8 @@
 import Container from "@/components/Container";
 import { Birthday2, Deathday, Deathday2 } from "@/utils/Icons";
 import { format } from 'date-fns';
+import CalendarAnnouncementList from "@/components/CalendarAnnouncementList";
+import { Announcement } from "@/utils/announcementUtils";
 
 interface CalendarMonthlyEvent {
   id: string;
@@ -27,9 +29,12 @@ interface CalendarMonthlyDataProps {
   todayISODate?: string;
   currentISODate?: string;
   setSelectedMemberId: (event: "member" | "date", id: string | number) => void;
+  /** Accepted announcements running this month. */
+  announcements?: Announcement[];
+  onAnnouncementClick?: (id: number) => void;
 }
 
-export default function CalendarMonthlyData({ eventDatesValue, month, year, todayISODate, currentISODate, setSelectedMemberId }: CalendarMonthlyDataProps) {
+export default function CalendarMonthlyData({ eventDatesValue, month, year, todayISODate, currentISODate, setSelectedMemberId, announcements = [], onAnnouncementClick }: CalendarMonthlyDataProps) {
   const {
     pastEvents = [],
     todayEvents = [],
@@ -47,15 +52,31 @@ export default function CalendarMonthlyData({ eventDatesValue, month, year, toda
       .sort((a, b) => new Date(a.date).getUTCDate() - new Date(b.date).getUTCDate())
     : selectedMonthEvents;
 
+  const sectionTitle = (title: string) => (
+    <div className="flex text-text_color items-center bg-main_background md:bg-field_color px-3 py-1 sticky top-12 md:top-3 z-10 cursor-default">
+      <span className="pr-2 whitespace-nowrap">{title}</span>
+      <span className="border-t border-border_color block w-full" aria-hidden="true"></span>
+    </div>
+  );
+
+  const announcementList = announcements.length > 0 && onAnnouncementClick && (
+    <section aria-label="Announcement" className="w-full">
+      {sectionTitle("Announcement")}
+      <CalendarAnnouncementList
+        announcements={announcements}
+        onSelect={onAnnouncementClick}
+        className="pl-5 md:pl-4 pb-1"
+        itemClassName="border-l border-border_color pt-2 pb-1 pl-4 pr-3"
+      />
+    </section>
+  );
+
   const renderEventList = (events: CalendarMonthlyEvent[], title: string) => {
     if (!events?.length) return null;
 
     return (
       <section aria-label={title} className="w-full">
-        <div className="flex text-text_color items-center bg-main_background md:bg-field_color px-3 py-1 sticky top-12 md:top-3 z-10 cursor-default">
-          <span className="pr-2 whitespace-nowrap">{title}</span>
-          <span className="border-t border-border_color block w-full" aria-hidden="true"></span>
-        </div>
+        {sectionTitle(title)}
         <ul className="pl-5 md:pl-4 pb-1 list-none">
           {events.map((item, index) => {
             // Event dates are UTC-midnight ISO strings; rebuild from UTC parts so the
@@ -130,6 +151,7 @@ export default function CalendarMonthlyData({ eventDatesValue, month, year, toda
   return (
     <Container className='scroll-stable xl:px-2 pb-5'>
       <div className="hidden md:block pt-3 sticky top-0 bg-field_color z-10" aria-hidden="true"></div>
+      {announcementList}
       {isStale ? (
         renderEventList(allMonthEvents, `${format(new Date(year, month), 'MMMM yyyy')}`)
       ) : (

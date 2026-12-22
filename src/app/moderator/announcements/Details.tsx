@@ -50,9 +50,9 @@ export default function AnnouncementDetails({
       </div>
 
       {a && (
-        <div className="p-4 pt-16 flex flex-col gap-4">
-          {/* pt-16 starts the content below the close button; no extra right
-              padding, so it lines up with the button's right edge. */}
+        <div className={`p-4 ${editing ? 'pt-16' : ''} flex flex-col gap-4`}>
+          {/* The form starts below the close button (pt-16); the card instead
+              puts its family / published line beside it. */}
           {editing ? (
             <AnnouncementForm
               key={a.id}
@@ -69,6 +69,7 @@ export default function AnnouncementDetails({
               <AnnouncementCard
                 announcement={a}
                 headingLevel={2}
+                meta="beside-close"
                 showPostedAt={!isEnded && a.status !== 'approved'}
                 headingAction={!isEnded && (
                   <button

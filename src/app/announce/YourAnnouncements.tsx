@@ -16,7 +16,7 @@ const btn = 'px-4 py-1.5 rounded-md text-sm font-medium border border-border_col
  * is waiting for a moderator it can be edited or deleted; once accepted it is
  * locked. `refreshKey` changes after a new post.
  */
-export default function YourAnnouncements({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
+export default function YourAnnouncements({ refreshKey }: { refreshKey: number }) {
   const toast = useToast();
   const { logout } = useAuth();
   const refreshStats = useRefreshModeratorStats();
@@ -65,7 +65,6 @@ export default function YourAnnouncements({ refreshKey, onChanged }: { refreshKe
       toast?.show(result.message, 'success', 5000);
       setEditingId(null);
       await load();
-      onChanged();
       refreshStats();
     } catch (err: any) {
       toast?.show(err.message || 'Failed to save announcement', 'error', 5000);

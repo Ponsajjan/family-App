@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getCookie } from 'cookies-next';
-import { useSWRConfig } from 'swr';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import PopupModal from '@/components/PopupModal';
-import AnnouncementCard from '@/components/AnnouncementCard';
+import AnnouncementCard, { AnnouncementMeta } from '@/components/AnnouncementCard';
+import { AnnouncementMegaphone } from '@/utils/Icons';
 import CalendarMemberDetail from '@/components/CalendarMemberDetail';
 import { Announcement, todayIST } from '@/utils/announcementUtils';
 
@@ -38,7 +38,6 @@ export default function AnnouncementPopup() {
   const { currentAuthId } = useSelector((state: RootState) => state.terms);
   const [queue, setQueue] = useState<Announcement[]>([]);
   const [index, setIndex] = useState(0);
-  const { mutate } = useSWRConfig();
   // The posting member being viewed in place of the announcement, if any.
   const [memberId, setMemberId] = useState<number | null>(null);
 
@@ -50,10 +49,7 @@ export default function AnnouncementPopup() {
     try {
       const res = await fetch('/api/announcements', { cache: 'no-store' });
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return;
-      const json = (await res.json()) as { data: Announcement[] };
-      const { data } = json;
-      // Share the list (Sidenav's Announce dot, the Announce page) without refetching.
-      mutate('/api/announcements', json, { revalidate: false });
+      const { data } = (await res.json()) as { data: Announcement[] };
       const today = todayIST();
       const shown = readShown();
 
@@ -73,7 +69,7 @@ export default function AnnouncementPopup() {
     } catch {
       // Offline or server error: try again on the next check.
     }
-  }, [mutate]);
+  }, []);
 
   // On load, after switching family, and when the app comes back to the
   // foreground (an installed app can stay open across midnight).
@@ -111,9 +107,7 @@ export default function AnnouncementPopup() {
 
   const arrow = 'px-3 py-1 text-sm rounded-md border border-border_color disabled:opacity-40';
 
-  // The header holds the arrows (or just "Announcement" when there is one);
-  // the announcement's own heading sits in the card, under the family name.
-  const header = many ? (
+  const arrows = many && (
     <div className="flex items-center gap-2">
       <button type="button" className={arrow} onClick={() => go(-1)} disabled={position === 0} aria-label="Previous announcement">
         ←
@@ -123,8 +117,15 @@ export default function AnnouncementPopup() {
         →
       </button>
     </div>
-  ) : (
-    <span className="text-sm font-medium opacity-70">Announcement</span>
+  );
+  const header = (
+    <div className="min-w-0 flex items-center gap-2 py-1">
+      <span className="shrink-0" aria-hidden="true"><AnnouncementMegaphone /></span>
+      <div className="min-w-0 flex flex-col gap-1">
+        {arrows}
+        {!memberId && <AnnouncementMeta announcement={current} />}
+      </div>
+    </div>
   );
 
   return (
@@ -138,7 +139,7 @@ export default function AnnouncementPopup() {
         </div>
       ) : (
         <div className="flex flex-col gap-4 pb-1">
-          <AnnouncementCard announcement={current} headingLevel={2} onPosterClick={setMemberId} />
+          <AnnouncementCard announcement={current} headingLevel={2} onPosterClick={setMemberId} meta="none" />
           <div className="flex border-t border-border_color pt-3">
             <button type="button" className="ml-auto px-4 py-1.5 text-sm rounded-md bg-accent_color text-accent_contrast font-medium" onClick={acknowledge}>
               Got it

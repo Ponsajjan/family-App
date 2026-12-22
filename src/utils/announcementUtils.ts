@@ -97,13 +97,13 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   return out;
 }
 
+/** "26 Dec", with the year only when it isn't this year (IST): "3 Jan 2027". */
 const formatDate = (s: string) =>
   new Date(`${s}T00:00:00Z`).toLocaleDateString("en-IN", {
     timeZone: "UTC",
-    weekday: "short",
     day: "numeric",
     month: "short",
-    year: "numeric",
+    ...(s.slice(0, 4) !== todayIST().slice(0, 4) ? { year: "numeric" as const } : {}),
   });
 
 const formatTime = (t: string) => {
@@ -112,13 +112,19 @@ const formatTime = (t: string) => {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${suffix}`;
 };
 
-/** e.g. "Sat, 3 Jan 2027, 6:00 pm – 9:00 pm" or "Sat, 3 Jan 2027 – Mon, 5 Jan 2027". */
+/**
+ * e.g. "26 Dec - 30 Dec (8:00 am - 12:00 pm)", "26 Dec (6:00 pm)" or
+ * "26 Dec - 30 Dec": the dates, then the times in brackets when given.
+ */
 export function formatAnnouncementWhen(a: Pick<Announcement, "startDate" | "endDate" | "startTime" | "endTime">): string {
-  const start = `${formatDate(a.startDate)}${a.startTime ? `, ${formatTime(a.startTime)}` : ""}`;
-  if (a.startDate === a.endDate) {
-    return a.endTime ? `${start} – ${formatTime(a.endTime)}` : start;
-  }
-  return `${start} – ${formatDate(a.endDate)}${a.endTime ? `, ${formatTime(a.endTime)}` : ""}`;
+  const dates = a.startDate === a.endDate
+    ? formatDate(a.startDate)
+    : `${formatDate(a.startDate)} - ${formatDate(a.endDate)}`;
+  const times = a.startTime && a.endTime
+    ? `${formatTime(a.startTime)} - ${formatTime(a.endTime)}`
+    : a.startTime ? formatTime(a.startTime)
+      : a.endTime ? `until ${formatTime(a.endTime)}` : "";
+  return times ? `${dates} (${times})` : dates;
 }
 
 /** The fields the API returns for an announcement. */
