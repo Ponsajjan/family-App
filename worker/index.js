@@ -31,14 +31,27 @@ self.addEventListener("notificationclick", (event) => {
     const url = event.notification.data?.url || "/";
 
     event.waitUntil(
-        self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+        self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windowClients) => {
+            const target = new URL(url, self.location.origin);
+            // Already on that page: just bring it to the front.
             for (const client of windowClients) {
-                if (client.url.includes(url) && "focus" in client) {
+                if (new URL(client.url).pathname === target.pathname && "focus" in client) {
                     return client.focus();
                 }
             }
+            // The app is open on another page: take that window there.
+            for (const client of windowClients) {
+                if ("navigate" in client && "focus" in client) {
+                    try {
+                        const moved = await client.navigate(target.href);
+                        return (moved || client).focus();
+                    } catch {
+                        // Not navigable (e.g. not controlled yet): open a new window below.
+                    }
+                }
+            }
             if (self.clients.openWindow) {
-                return self.clients.openWindow(url);
+                return self.clients.openWindow(target.href);
             }
         })
     );

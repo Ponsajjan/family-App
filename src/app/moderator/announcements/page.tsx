@@ -138,6 +138,8 @@ export default function VerifyAnnouncements() {
   const act = async (a: Announcement, action: AnnouncementAction) => {
     // No confirm dialog: the panel's hold-to-confirm buttons do that job.
     if (busy) return;
+    // Not a moderator: send them to log in as one (as on Verify Members).
+    if (!isModerator) { handleForbidden(); return; }
 
     setBusy(true);
     try {
@@ -182,7 +184,13 @@ export default function VerifyAnnouncements() {
     }
   };
 
-  const disabled = !isModerator || busy || switchingAccount;
+  // Non-moderators can still press the buttons: they are sent to the
+  // moderator login with a toast instead (see act / openEditor).
+  const disabled = busy || switchingAccount;
+  const openEditor = (editing: boolean) => {
+    if (editing && !isModerator) { handleForbidden(); return; }
+    setEditing(editing);
+  };
 
   return (
     <div className="w-full">
@@ -298,7 +306,7 @@ export default function VerifyAnnouncements() {
             announcement={selected}
             isEnded={selectedIsEnded}
             editing={editing}
-            setEditing={setEditing}
+            setEditing={openEditor}
             disabled={disabled}
             onAction={act}
             onSave={save}

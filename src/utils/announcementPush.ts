@@ -43,7 +43,7 @@ function messageFor(a: DueAnnouncement, today: string) {
   return {
     title: "Family Announcement",
     body: `${when}: ${a.title}\n${formatAnnouncementWhen(a)}`,
-    url: "/announce",
+    url: "/", // the Calendar, which shows the announcement on its dates
   };
 }
 
