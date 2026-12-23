@@ -266,7 +266,7 @@ export default function VerifyAnnouncements() {
                         type="button"
                         onClick={() => open(a)}
                         aria-current={showDetails && selectedId === a.id ? 'true' : undefined}
-                        className={`w-full text-left cursor-pointer px-3 py-2 border border-l-4 bg-field_color rounded font-medium break-words ${showDetails && selectedId === a.id ? 'border-border_active' : 'border-border_color'}`}
+                        className='w-full text-left cursor-pointer px-3 py-2 border border-l-4 bg-field_color rounded font-medium break-words border-border_color'
                       >
                         <span className="block">{a.title}</span>
                         {/* Pending: who posted it. Current and Ended: when it was published
